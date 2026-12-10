@@ -1,0 +1,3 @@
+# 两台机器轮流开发（Windows 和 Ubuntu），文本文件一律用 LF。
+# Windows 上 core.autocrlf=true 会把工作区检出成 CRLF，bash 脚本会直接跑不起来。
+* text=auto eol=lf

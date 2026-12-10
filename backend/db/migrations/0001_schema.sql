@@ -122,9 +122,10 @@ CREATE TABLE media_creator_alias (
     alias            text NOT NULL,
     search_text      text GENERATED ALWAYS AS (normalize_text(alias)) STORED,
     language         text NOT NULL DEFAULT 'en',
-    source           text NOT NULL CHECK (source IN ('crawler', 'manual'))
+    source           text NOT NULL CHECK (source IN ('crawler', 'manual')),
+    -- 同一条记录下归一后相同的别名不重复。这个约束自带的索引也管按所属记录查别名，不再单建索引
+    UNIQUE (media_creator_id, search_text)
 );
-CREATE INDEX media_creator_alias_owner_idx ON media_creator_alias (media_creator_id);
 
 CREATE TABLE media_alias (
     id          bigserial PRIMARY KEY,
@@ -132,9 +133,9 @@ CREATE TABLE media_alias (
     alias       text NOT NULL,
     search_text text GENERATED ALWAYS AS (normalize_text(alias)) STORED,
     language    text NOT NULL DEFAULT 'en',
-    source      text NOT NULL CHECK (source IN ('crawler', 'manual'))
+    source      text NOT NULL CHECK (source IN ('crawler', 'manual')),
+    UNIQUE (media_id, search_text)
 );
-CREATE INDEX media_alias_owner_idx ON media_alias (media_id);
 
 CREATE TABLE script_creator_alias (
     id                bigserial PRIMARY KEY,
@@ -142,9 +143,9 @@ CREATE TABLE script_creator_alias (
     alias             text NOT NULL,
     search_text       text GENERATED ALWAYS AS (normalize_text(alias)) STORED,
     language          text NOT NULL DEFAULT 'en',
-    source            text NOT NULL CHECK (source IN ('crawler', 'manual'))
+    source            text NOT NULL CHECK (source IN ('crawler', 'manual')),
+    UNIQUE (script_creator_id, search_text)
 );
-CREATE INDEX script_creator_alias_owner_idx ON script_creator_alias (script_creator_id);
 
 -- ── 平台作者 id（D33）：爬虫找已有记录、创作者账号认领靠它 ────
 -- 两类创作者各一张；同一个平台账号可以在两边各有一条身份
