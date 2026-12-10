@@ -9,4 +9,9 @@ export default defineNuxtConfig({
       changeOrigin: true,
     },
   },
+
+  routeRules: {
+    // 玩具页（D38）：5 秒 swr，验缓存四件事，验完可删
+    '/toy': { swr: 5 },
+  },
 })
