@@ -10,6 +10,15 @@ node_modules/
 .data/
 dist/
 
+# crawler（Python）：运行数据与登录态 profile 永不进 git（爬虫条款）
+crawler/data/
+crawler/browser_session*/
+crawler/playground/*.log
+__pycache__/
+*.pyc
+.pytest_cache/
+
 # 本机杂项
 .DS_Store
 *.log
+.zcode/

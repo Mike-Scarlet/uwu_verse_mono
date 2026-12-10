@@ -1,0 +1,68 @@
+
+import os
+
+from uwu_crawler.sites.fantia.store import FantiaPostStore, Stat
+
+# 状态机流转单测（纯 sqlite，不碰浏览器）；
+# 解析单测见 test_fantia_parse.py（fixture = 真实抓下来的全年齢帖）。
+
+
+def _store(tmp_path) -> FantiaPostStore:
+  return FantiaPostStore(str(tmp_path / "test_fantia.db"))
+
+
+def test_fetch_then_parse_flow(tmp_path):
+  with _store(tmp_path) as store:
+    store.upsert_post(1, "https://fantia.jp/posts/1")
+    assert store.get_post(1).stat == int(Stat.FETCHED)
+
+    store.save_parsed(1, {
+        "title": "UwU Player v0.6.3 アップデート",
+        "posted_at": "2026-12-07T23:17:20+09:00",
+        "updated_at": "2026-12-07T23:18:27+09:00",
+        "fanclub_id": 287291,
+        "is_r18": False,
+    })
+    row = store.get_post(1)
+    assert row.stat == int(Stat.PARSED)
+    assert row.title == "UwU Player v0.6.3 アップデート"
+    assert row.fanclub_id == 287291
+    assert row.is_r18 == 0
+    assert row.posted_at.startswith("2026-12-07")
+
+
+def test_refetch_resets_to_fetched(tmp_path):
+  """重抓即视为更新：PARSED/DEFERRED 行重置回 FETCHED 重走 parse"""
+  with _store(tmp_path) as store:
+    store.upsert_post(1, "https://fantia.jp/posts/1")
+    store.save_parsed(1, {"title": "t", "fanclub_id": 2})
+    assert store.get_post(1).stat == int(Stat.PARSED)
+
+    store.upsert_post(1, "https://fantia.jp/posts/1")
+    row = store.get_post(1)
+    assert row.stat == int(Stat.FETCHED)
+    # 解析产物字段保留（历史留档），stat 重走
+    assert row.title == "t"
+
+
+def test_failure_marks(tmp_path):
+  with _store(tmp_path) as store:
+    store.upsert_post(2, "https://fantia.jp/posts/2")
+    store.mark_fetch_failed(2)
+    assert store.get_post(2).stat == int(Stat.FETCH_FAILED)
+
+    # 失败行重跑 fetch 恢复
+    store.upsert_post(2, "https://fantia.jp/posts/2")
+    assert store.get_post(2).stat == int(Stat.FETCHED)
+
+    store.mark_out_of_scope(2)
+    assert store.get_post(2).stat == int(Stat.OUT_OF_SCOPE)
+
+
+def test_pending_parse_queue(tmp_path):
+  with _store(tmp_path) as store:
+    store.upsert_post(1, "https://fantia.jp/posts/1")
+    store.upsert_post(2, "https://fantia.jp/posts/2")
+    store.mark_deferred(2)
+    assert [p.post_id for p in store.pending_parse()] == [1]
+    assert sorted(p.post_id for p in store.pending_parse(include_deferred=True)) == [1, 2]

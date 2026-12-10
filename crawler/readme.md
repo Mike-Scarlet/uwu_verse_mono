@@ -1,0 +1,69 @@
+# uwuverse crawler
+
+爬虫单开任务（D47-D50）。从 Fantia 等平台抓 funscript 创作者的 post，解析成结构化
+JSON，为后续写侧（提交 Go 后端）的设计提供底稿。骨架沿用 ScrapeAll 的模式：
+每站一个 adapter、四段流水线、sqlite 状态机、持久 profile 登录态。
+
+## 目录
+
+```
+config.py           运行配置：代理、默认 fanclub、data 根
+scripts/            入口脚本
+  login_fantia.py   人工登录一次写持久 profile（未登录自动弹窗、轮询自动续）
+  fetch_post.py     抓单个 post：整页 HTML 落盘 + 状态库登记
+  parse_post.py     离线解析：HTML -> 结构化 JSON
+uwu_crawler/        核心包
+  browser/          Playwright 会话（系统 Chrome + 持久 profile）与登录壳
+  storage/          sqlite 模型（stat 状态机语义见 models.py docstring）
+  sites/fantia/     fantia adapter：consts / fetch / parse / store / login / creators
+  tests/            pytest（纯逻辑解析 + fixture，不碰浏览器）
+playground/         探查脚本（下划线前缀，使命完成就删）
+data/               运行数据（gitignore）：HTML、解析 JSON、fantia.db
+browser_session_fantia/  fantia 登录态 profile（gitignore）
+```
+
+## 运行
+
+依赖 Python 3.12（版本钉在根 AGENTS.md「本步钉死的版本」）：
+
+```
+pip install -r requirements.txt
+```
+
+浏览器走系统安装的 Chrome（`channel: chrome`），不用 playwright 自带下载。
+
+```
+# 登录一次（登录过期重跑即可；窗口里登录+点年龄确认，完成后自动收尾）
+python scripts/login_fantia.py
+
+# 抓一个 post（登录是硬需求：匿名连全年齢帖正文都拿不到）
+python scripts/fetch_post.py --id 4363318
+
+# 离线解析（纯本地零网络）-> data/fantia/parsed/{id}.json
+python scripts/parse_post.py --id 4363318
+
+# 单测（纯逻辑 + fixture，不碰浏览器）
+python -m pytest uwu_crawler/tests -q
+```
+
+## 硬约束（全文见根 AGENTS.md「爬虫条款」）
+
+- 网络取回全走浏览器页，不走裸 API 端点。
+- 批量操作先报数量、经站长同意；跑量脚本默认 dry-run，`--execute` 才真跑。
+- 并发默认 1 串行。
+- `data/`、`browser_session_*/` 永不进 git；R18 页面 HTML 只落 `data/`，进库的
+  fixture 用全年齢帖。
+
+## 流水线与状态机
+
+collect → fetch → parse → submit（D49）。当前 MVP 覆盖 fetch → parse；
+collect（fanclub 翻页）和 submit（交 Go 后端，契约挂起在架构文档 §12）后续接。
+状态机：0 discovered / 1 fetched / 2 parsed / 3 submitted / 4 out_of_scope /
+5 deferred（= D10 的 todo，识别不出媒体的挂起）/ -1 fetch 失败 / -2 parse 失败。
+重抓即视为更新，重置回 1 重走 parse。
+
+## 创作者级解析钩子
+
+某些创作者的特定 post 需要专项解析（如 287291 ミラ的「タイムシート一覧表」索引帖）。
+注册在 `uwu_crawler/sites/fantia/creators.py` 的 `HOOKS`，按 fanclub_id 生效；
+MVP 只留缝。

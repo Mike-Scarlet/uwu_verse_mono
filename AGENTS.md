@@ -4,14 +4,24 @@
 
 ## 工程约定
 
-- 钉死版本和写法：Nuxt 4.x，只用 `<script setup>` 加 TypeScript，不用 Options API。Go 1.26，标准库 `net/http` 路由（D42）。爬虫另有对应条款，定了再补。
+- 钉死版本和写法：Nuxt 4.x，只用 `<script setup>` 加 TypeScript，不用 Options API。Go 1.26，标准库 `net/http` 路由（D42）。爬虫是 Python 3.12 + Playwright（D47），条款见下面「爬虫条款」。
 - 前端不写业务接口：数据只走从 OpenAPI 生成的类型化客户端（D2），业务逻辑全在 Go。
 - 登录态归 Go：会话 cookie 由 Go 签发（HttpOnly），前端只转发，每个接口由 Go 自己校验。
 - SSR 输出里不得出现个人数据：个人状态只从浏览器侧补取，不在组件里直接 `useFetch('/me/...')` 再靠水合兜底。
-- 让 AI 自己验收：类型检查、lint、Playwright 测试跑绿才算完。爬虫本来就要用 Playwright，可以共用。
+- 让 AI 自己验收：类型检查、lint、Playwright 测试跑绿才算完。爬虫侧是纯逻辑解析模块加 HTML fixture 的 pytest，不碰浏览器（见「爬虫条款」）。
 - 配置三段式透传：配置文件里的 `${VAR}` 占位、`.env.example`、compose 的 `environment:` 三处一起改，漏第三处只会在生产上炸。
 - 生成的代码不手改：OpenAPI 生成的客户端和服务端骨架，以及以后的数据库访问层，都算生成物，lint 排除它们。lint 规则从 warn 起步，逐步收紧。
 - 文本文件一律 LF，靠根目录的 `.gitattributes` 保证。两台机器检出要一致，不然 bash 脚本在 Windows 上跑不起来。
+
+## 爬虫条款（crawler/）
+
+- 技术栈与骨架：Python 3.12 + Playwright（D47），沿用 ScrapeAll 的模式——每站一个 adapter（`crawler/uwu_crawler/sites/<site>/`）、四段流水线 collect → fetch → parse → submit（D49）、sqlite 状态机。
+- 网络取回全走浏览器页，不走裸 API 端点（D48）：站点内部接口形状随时会变，SSR 页面本身就是数据源。
+- 批量操作（collect 翻页、多帖 fetch、探活）先报数量、经站长同意才跑；单链接验证例外。跑量脚本默认 dry-run，`--execute` 才真跑。
+- 并发默认 1 串行，逐帖温和间隔。
+- 登录态是硬需求：每站独立持久 profile（`crawler/browser_session_*/`），人工登录一次长期复用，未登录自动弹窗等人工、轮询登录态自动续（D50）。这些目录和 `crawler/data/` 永不进 git。
+- 解析是纯逻辑模块 + HTML fixture 单测（pytest，从 `crawler/` 目录跑）；fixture 用全年齢帖，R18 页面的 HTML 只落 `data/` 不进库。
+- adapter 是单链接契约（一个 URL 进、可中断可重跑），幂等靠状态机；批量遍历属于编排层，动手前回到上面那条批量纪律。
 
 ## 本步钉死的版本
 
@@ -21,6 +31,7 @@
 - 样例数据不是迁移，在 `backend/db/seed/`。从空库到有数据是一条命令，两台机器用法相同：`bash scripts/dev-db.sh`，它会清库重建。
 - Node：v24.18.0 / v24.17.0，npm 11.16.0 / 11.13.0，不引入 pnpm。Nuxt `^4.0.0`。
 - PostgreSQL：`postgres:16-alpine`（根目录 docker-compose.yml），本机端口 5434（5432/5433 被占）。
+- Python（crawler/，2026-12-11 钉）：3.12.10（pyenv-win）。依赖 `pip install -r crawler/requirements.txt`（playwright==1.62.0、patchright==1.62.3、beautifulsoup4、lxml、pytest）；自有库不在 pypi，两台机器各自 `pip install -e <本机 python_general_lib 路径>`。浏览器走系统安装的 Chrome（`channel: chrome`），不用 playwright 自带下载。测试：`cd crawler && python -m pytest uwu_crawler/tests -q`。
 - 每一步开工时先钉死这一步用到的工具和版本，更新这一节。
 
 ## 红线

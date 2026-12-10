@@ -1,0 +1,9 @@
+beautifulsoup4
+lxml
+playwright==1.62.0
+patchright==1.62.3     # playwright 反检测分支（与 ScrapeAll 同版：1.62 起两驱动同源
+                       # chromium_revision，对齐系统 Chrome；Fantia 暂用不到，留着备用）
+pytest
+
+# 自有库，不在 pypi 上，装法见根 AGENTS.md「本步钉死的版本」：
+#   pip install -e F:\Python\python_general_lib

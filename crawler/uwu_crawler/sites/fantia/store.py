@@ -1,0 +1,111 @@
+
+
+import json
+import os
+import time
+from enum import IntEnum
+from typing import Optional
+
+from python_general_lib.database.sqlite3_wrap.multiple_models_sqlite_database import \
+    MultipleModelsSQLiteDatabase
+
+from uwu_crawler.storage.models import FantiaPostItem, ScrapeMeta
+
+
+class Stat(IntEnum):
+  """post 处理状态机；重抓（重跑 fetch）即视为更新，重置回 FETCHED 重走 parse"""
+  DISCOVERED = 0    # collect 刚发现，仅列表 meta（MVP 无 collect，暂不产生）
+  FETCHED = 1       # post 页已抓取保存
+  PARSED = 2        # 已解析（parsed JSON 已落盘、行字段已回填）
+  SUBMITTED = 3     # 解析结果已交 Go 后端（写侧契约定了才启用；终态）
+  OUT_OF_SCOPE = 4  # 工况外（404 删帖等；终态）
+  DEFERRED = 5      # 解析跑过但识别不出媒体（= D10 的 todo）：挂起非失败，
+                    # 规则补全后重跑收编
+  FETCH_FAILED = -1
+  PARSE_FAILED = -2
+
+
+class FantiaPostStore:
+  """fantia 抓取状态落库：post_id 主键去重、stat 流转（仿 ScrapeAll sites/*/store.py）"""
+
+  def __init__(self, db_path: str):
+    os.makedirs(os.path.dirname(os.path.abspath(db_path)), exist_ok=True)
+    self.db = MultipleModelsSQLiteDatabase(db_path, [FantiaPostItem, ScrapeMeta])
+    self.db.Initiate()
+
+  def __enter__(self) -> "FantiaPostStore":
+    return self
+
+  def __exit__(self, exc_type, exc, tb):
+    self.close()
+
+  # ---- fetch / parse 各阶段的取队与状态流转 ----
+
+  def upsert_post(self, post_id: int, url: str, now: Optional[float] = None):
+    """fetch 入口：新行插入 stat=FETCHED；已存在行（含 PARSED/DEFERRED）重置回
+    FETCHED 重走 parse（重抓即视为更新，幂等可重跑）"""
+    if now is None:
+      now = time.time()
+    if self.get_post(post_id) is None:
+      self.db.InsertRecord(FantiaPostItem(
+          post_id=post_id, url=url, stat=int(Stat.FETCHED),
+          first_seen=now, last_seen=now), on_conflict="OR IGNORE")
+    else:
+      item = FantiaPostItem(post_id=post_id)
+      item.stat = int(Stat.FETCHED)
+      item.last_seen = now
+      self.db.RecordFieldChanged(item, ["stat", "last_seen"])
+    self.db.Commit()
+
+  def get_post(self, post_id: int) -> Optional[FantiaPostItem]:
+    return self.db.QueryOne(FantiaPostItem, where="post_id = ?", params=(post_id,))
+
+  def pending_parse(self, include_deferred: bool = False) -> list[FantiaPostItem]:
+    """待解析的 post（FETCHED，页面已存本地，可离线重试）；
+    include_deferred 连挂起帖（DEFERRED，规则补全后的重试跑）一起取"""
+    stats = [int(Stat.FETCHED)] + ([int(Stat.DEFERRED)] if include_deferred else [])
+    marks = ",".join("?" for _ in stats)
+    return self.db.QueryRecords(FantiaPostItem, where=f"stat in ({marks})", params=tuple(stats))
+
+  def save_parsed(self, post_id: int, parsed: dict, stat: int = int(Stat.PARSED)):
+    """parse 阶段写入：回填行字段 + parsed_json 全量"""
+    item = FantiaPostItem(post_id=post_id)
+    item.title = parsed.get("title") or ""
+    item.posted_at = parsed.get("posted_at") or ""
+    item.updated_at = parsed.get("updated_at") or ""
+    item.fanclub_id = int(parsed.get("fanclub_id") or 0)
+    item.is_r18 = 1 if parsed.get("is_r18") else 0
+    item.parsed_json = json.dumps(parsed, ensure_ascii=False)
+    item.stat = stat
+    self.db.RecordFieldChanged(item, ["title", "posted_at", "updated_at",
+                                      "fanclub_id", "is_r18", "parsed_json", "stat"])
+    self.db.Commit()
+
+  def mark_fetch_failed(self, post_id: int):
+    item = FantiaPostItem(post_id=post_id)
+    item.stat = int(Stat.FETCH_FAILED)
+    self.db.RecordFieldChanged(item, ["stat"])
+    self.db.Commit()
+
+  def mark_parse_failed(self, post_id: int):
+    item = FantiaPostItem(post_id=post_id)
+    item.stat = int(Stat.PARSE_FAILED)
+    self.db.RecordFieldChanged(item, ["stat"])
+    self.db.Commit()
+
+  def mark_deferred(self, post_id: int):
+    """识别不出媒体：挂起（= D10 的 todo，抓取侧管理），规则补全后重跑"""
+    item = FantiaPostItem(post_id=post_id)
+    item.stat = int(Stat.DEFERRED)
+    self.db.RecordFieldChanged(item, ["stat"])
+    self.db.Commit()
+
+  def mark_out_of_scope(self, post_id: int):
+    """工况外（404 删帖等）：终态"""
+    item = FantiaPostItem(post_id=post_id)
+    item.stat = int(Stat.OUT_OF_SCOPE)
+    self.db.RecordFieldChanged(item, ["stat"])
+    self.db.Commit()
+
+  def close(self):
+    self.db.Close()

@@ -1,6 +1,6 @@
 # uwuverse 架构决策记录
 
-最后更新：2026-12-10
+最后更新：2026-12-11
 
 本文记录架构讨论到目前为止的结果。已确认的决策、挂起的事项和尚未确认的默认方案分开列出，各在第 4 节和第 12 节。决策用 D 加数字编号，免得和章节的编号混在一起。
 
@@ -35,7 +35,7 @@ uwuverse（域名 uwuverse.top）是一个资源整合导航站，面向 funscri
 | 第一步 | 存储与展示 | 读侧已定，见第 9 节。下一步搭前后端的 MVP，步骤见第 11 节 |
 | 后做 | 用户交互：登录、喜欢、订阅、tag 添加、创作者账号 | 未开始 |
 | 后做 | 日文界面：默认语言是英文，日文是副语言 | 未开始，路由按 D25 留好位置 |
-| 单开任务 | 爬虫，计划用 Playwright 自行抓取 | 未开始，单独讨论 |
+| 单开任务 | 爬虫，Playwright 抓取（D47-D50） | MVP 骨架已搭（2026-12-11）：fantia 匿名 fetch 走通，登录态抓取收尾中（待办见 crawler/PLAN.md），submit 契约仍挂起 |
 
 ## 3. 架构总览
 
@@ -101,6 +101,10 @@ PostgreSQL 里只存缩略图的图床地址。
 | D44 | secrets | 只存服务器上的 `.env`，永不进 git | 部署脚本只做只读校验，不写服务器侧配置。AGENTS.md 里写红线：AI 不读备份快照。 |
 | D45 | 监控统计 | 后做 | 统计接自托管 Umami，子域名避开 `analytics`、`stats` 这类会被广告拦截名单按语义匹配的前缀；服务器监控用 Nezha；备份失败走 systemd `OnFailure` 告警。 |
 | D46 | 错误返回 | 错误体带业务码，编码是 `HTTP 状态码 × 100 + 两位序号` | `message` 恒为英文，界面文案由前端按码映射翻译文件。写进 OpenAPI 的 error schema。 |
+| D47 | 爬虫技术栈 | Python 3.12 + Playwright，沿用站长的 ScrapeAll 骨架 | 每站一个 adapter、持久 profile 登录态、sqlite 状态机、patchright 反检测备选，都是 ScrapeAll 跑熟的模式。前端 e2e 的 Playwright 是 TS，爬虫的 Playwright 是 Python，同名不同栈，代码上不共用（原「可以共用」条款由爬虫条款取代）。代价是 monorepo 第三种语言，换来站长自己能维护。 |
+| D48 | 抓取方式 | 浏览器页优先，不走裸 API 端点 | Fantia 全 SSR（Rails 直出），页面 HTML 即数据源；JSON-LD（headline/时间/作者）是现成结构化字段，打底优先于抠 DOM。实站勘察（2026-12-10/11）：猜的 `/api/v1/...` 端点 404；匿名状态下连全年齢 post 的正文都不在 HTML 里，登录是硬需求。 |
+| D49 | 抓取流水线 | collect → fetch → parse → submit 四段，本地 sqlite + stat 状态机 | 状态机语义：0 discovered / 1 fetched / 2 parsed / 3 submitted / 4 out_of_scope / 5 deferred / -1 fetch 失败 / -2 parse 失败；重抓即视为更新，重置重走。stat 5（识别不出媒体的挂起）就是 D10 的 todo，抓取侧管理。submit 给 Go 的契约仍挂起（见 §12），MVP 交付到 parse 出结构化 JSON。 |
+| D50 | 爬虫登录态 | 每站一个持久浏览器 profile（`browser_session_<site>/`），人工登录一次长期复用 | 未登录自动弹窗等人工、轮询登录态自动续，不依赖终端输入（ScrapeAll 无人值守模式）。fantia 的年龄确认 cookie 同样随 profile 持久。付费档位的正文要账号加入对应 plan 才可见——那是运营决策（站长决定入哪些档），不是爬虫设计的一部分。 |
 
 ## 5. 总体结构
 
@@ -211,11 +215,11 @@ PostgreSQL 里只存缩略图的图床地址。
 
 编码交给 AI 代理落地。开工前把下面几条写进仓库根部的 AGENTS.md：
 
-- 钉死版本和写法：Nuxt 4.x，只用 `<script setup>` 加 TypeScript，不用 Options API。Go 和爬虫各有各的对应条款。
+- 钉死版本和写法：Nuxt 4.x，只用 `<script setup>` 加 TypeScript，不用 Options API。Go 和爬虫各有各的对应条款（爬虫：Python 3.12 + Playwright，D47）。
 - 前端不写业务接口：数据只走从 OpenAPI 生成的类型化客户端，业务逻辑全在 Go。
 - 登录态归 Go：会话 cookie 由 Go 签发（HttpOnly），前端只转发，每个接口由 Go 自己校验。
 - SSR 输出里不得出现个人数据：个人状态只从浏览器侧补取，不在组件里直接 `useFetch('/me/...')` 再靠水合兜底。
-- 让 AI 自己验收：类型检查、lint、Playwright 测试跑绿才算完。爬虫本来就要用 Playwright，可以共用。
+- 让 AI 自己验收：类型检查、lint、Playwright 测试跑绿才算完。爬虫侧是纯逻辑解析模块加 HTML fixture 的 pytest，不碰浏览器（D49）。
 - 配置三段式透传：配置文件里的 `${VAR}` 占位、`.env.example`、compose 的 `environment:` 三处一起改，漏第三处只会在生产上炸。
 - 生成的代码不手改：OpenAPI 生成的客户端和服务端骨架，以及以后的数据库访问层，都算生成物，lint 排除它们。lint 规则从 warn 起步，逐步收紧。
 
@@ -274,7 +278,6 @@ PostgreSQL 里只存缩略图的图床地址。
 
 留到后面再定：
 
-- 爬虫方案，单独讨论。
 - 用户交互的细节：tag 有哪些、怎么添加；喜欢和订阅的按钮怎么摆；媒体上的收藏要不要做；创作者账号的申请流程。
 - 去重合并的具体做法。已经定了是服务端的逻辑。
 - 页面路径 `/script/{id}` 和接口路径 `/script_units/{id}` 用词不一样。要不要统一，上线前定，上线后就改不了了。
