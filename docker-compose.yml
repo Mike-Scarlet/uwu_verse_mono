@@ -1,0 +1,25 @@
+# 第 1 步：本地起 PostgreSQL。正式部署的拓扑见 docs/architecture.md（D41）。
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: uwu
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: uwuverse
+    ports:
+      - "127.0.0.1:5434:5432" # 只绑回环。5432 是本机原生 postgres，5433 是 uwu_mono 的开发库，故用 5434
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uwu -d uwuverse"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+
+volumes:
+  pgdata:

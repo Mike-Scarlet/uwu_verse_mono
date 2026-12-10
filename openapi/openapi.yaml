@@ -1,0 +1,7 @@
+# 接口契约（D2）。第 2 步把 docs/architecture.md 第 9 节的公开接口写进来，
+# 前端类型化客户端和后端服务端骨架都从这份文件生成，它改完两边重新生成。
+openapi: 3.1.0
+info:
+  title: uwuverse API
+  version: 0.0.0
+paths: {}
