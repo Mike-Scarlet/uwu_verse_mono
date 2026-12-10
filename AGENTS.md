@@ -14,9 +14,10 @@
 
 ## 本步钉死的版本
 
-- Go：go1.26.5（本机）。生成类工具（oapi-codegen、sqlc、goose）到用的那一步钉进 `tools/go.mod`。
+- Go：go1.26.5（本机）。生成类工具（oapi-codegen、sqlc）到用的那一步钉进 `tools/go.mod`。
+- goose v3.30.2：`go install github.com/pressly/goose/v3/cmd/goose@v3.30.2`，迁移在 `backend/db/migrations/`，本机跑 `goose -dir backend/db/migrations postgres "$DATABASE_URL" up`。
 - Node：v24.18.0，npm 11.16.0，不引入 pnpm。Nuxt `^4.0.0`。
-- PostgreSQL：`postgres:16-alpine`（根目录 docker-compose.yml）。
+- PostgreSQL：`postgres:16-alpine`（根目录 docker-compose.yml），本机端口 5434（5432/5433 被占）。
 - 每一步开工时先钉死这一步用到的工具和版本，更新这一节。
 
 ## 红线
