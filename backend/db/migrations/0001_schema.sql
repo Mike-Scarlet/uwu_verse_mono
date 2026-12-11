@@ -1,6 +1,6 @@
 -- 第 2 步建表。对应 docs/architecture.md 第 7 节存储结构和已定决策：
 -- D24 别名表 / D29 时间 / D30 隐藏状态 / D31 图床 key / D32 post 字段 /
--- D33 平台作者 id / 默认方案 1 唯一键（待评）/ D36 归一函数写在 SQL 里。
+-- D33 平台作者 id（行上带各平台主页） / 默认方案 1 唯一键（待评）/ D36 归一函数写在 SQL 里。
 
 -- +goose Up
 
@@ -114,7 +114,7 @@ CREATE TABLE media_download (
     PRIMARY KEY (media_id, platform, url)
 );
 
--- ── 别名 ×3（D24，三张结构相同）──────────────────────────────
+-- ── 别名 ×4（D24，四张结构相同；tag 的多语言也走别名，D25）────
 -- source 区分爬来的和人工填的：人工条目不允许被下一次抓取冲掉
 CREATE TABLE media_creator_alias (
     id               bigserial PRIMARY KEY,
@@ -147,12 +147,28 @@ CREATE TABLE script_creator_alias (
     UNIQUE (script_creator_id, search_text)
 );
 
+-- tag 的多语言（D25）：name 存抓来的原文，翻译/别的写法是别名。
+-- 展示按当前 URL 语言取别名，取不到回退原文。
+CREATE TABLE tag_alias (
+    id          bigserial PRIMARY KEY,
+    tag_id      bigint NOT NULL REFERENCES tag (id) ON DELETE CASCADE,
+    alias       text NOT NULL,
+    search_text text GENERATED ALWAYS AS (normalize_text(alias)) STORED,
+    language    text NOT NULL DEFAULT 'en',
+    source      text NOT NULL CHECK (source IN ('crawler', 'manual')),
+    UNIQUE (tag_id, search_text)
+);
+
 -- ── 平台作者 id（D33）：爬虫找已有记录、创作者账号认领靠它 ────
--- 两类创作者各一张；同一个平台账号可以在两边各有一条身份
+-- 两类创作者各一张；同一个平台账号可以在两边各有一条身份。
+-- 一平台一条身份，该平台的主页 url 存同一行：Fanbox/Patreon 是 vanity 名，
+-- 光有作者 id 推不出来（Fantia 的 /fanclubs/{id} 只是恰好能推，不特殊对待）。
+-- 可空：爬虫可能只拿到 id，还没访问过主页。
 CREATE TABLE media_creator_platform (
     media_creator_id   bigint NOT NULL REFERENCES media_creator (id) ON DELETE CASCADE,
     platform           text NOT NULL,
     platform_author_id text NOT NULL,
+    url                text,
     PRIMARY KEY (media_creator_id, platform),
     UNIQUE (platform, platform_author_id)
 );
@@ -161,6 +177,7 @@ CREATE TABLE script_creator_platform (
     script_creator_id  bigint NOT NULL REFERENCES script_creator (id) ON DELETE CASCADE,
     platform           text NOT NULL,
     platform_author_id text NOT NULL,
+    url                text,
     PRIMARY KEY (script_creator_id, platform),
     UNIQUE (platform, platform_author_id)
 );
@@ -170,6 +187,7 @@ DROP TABLE script_creator_platform;
 DROP TABLE media_creator_platform;
 DROP TABLE script_creator_alias;
 DROP TABLE media_alias;
+DROP TABLE tag_alias;
 DROP TABLE media_creator_alias;
 DROP TABLE media_download;
 DROP TABLE post;

@@ -19,6 +19,7 @@
 -- +goose Up
 
 -- ── tag ──────────────────────────────────────────────────────
+-- name 存抓来的原文（Fantia 的 tag 多为日文，也允许英文原样）；翻译走 tag_alias
 INSERT INTO tag (id, name) VALUES
     (1, '4K'),
     (2, 'VR'),
@@ -26,7 +27,8 @@ INSERT INTO tag (id, name) VALUES
     (4, 'Compilation'),
     (5, 'Cosplay'),
     (6, 'English Subtitles'),
-    (7, 'Japanese');
+    (7, 'Japanese'),
+    (8, '耳かき');
 
 -- ── 媒体创作者 ────────────────────────────────────────────────
 INSERT INTO media_creator (id, name, homepage_url, hidden, created_at) VALUES
@@ -36,11 +38,11 @@ INSERT INTO media_creator (id, name, homepage_url, hidden, created_at) VALUES
     (4, 'Dan Circle',       'https://dan-circle.example',    true,  now() - interval '150 days'),
     (5, 'No Account Studio', NULL,                           false, now() - interval '100 days');
 
-INSERT INTO media_creator_platform (media_creator_id, platform, platform_author_id) VALUES
-    (1, 'fantia',  '1001'),
-    (2, 'fanbox',  '2002'),
-    (3, 'patreon', '3003'),
-    (4, 'fantia',  '1004');
+INSERT INTO media_creator_platform (media_creator_id, platform, platform_author_id, url) VALUES
+    (1, 'fantia',  '1001', 'https://fantia.example/fanclubs/1001'),
+    (2, 'fanbox',  '2002', 'https://2002.fanbox.example/'),
+    (3, 'patreon', '3003', 'https://patreon.example/carol'),  -- 和 homepage_url 一致：主推的就是平台主页
+    (4, 'fantia',  '1004', 'https://fantia.example/fanclubs/1004');
 
 INSERT INTO media_creator_alias (media_creator_id, alias, language, source) VALUES
     (1, 'アリススタジオ', 'ja', 'crawler'),
@@ -54,12 +56,12 @@ INSERT INTO script_creator (id, name, homepage_url, hidden, created_at) VALUES
     (4, 'Grace',           'https://grace.example',           false, now() - interval '220 days'),
     (5, 'Hidden Scripter', 'https://hidden-scripter.example', true,  now() - interval '200 days');
 
-INSERT INTO script_creator_platform (script_creator_id, platform, platform_author_id) VALUES
-    (1, 'fantia',  '4001'),
-    (1, 'fanbox',  '4002'),
-    (2, 'patreon', '5005'),
-    (4, 'fanbox',  '5006'),
-    (5, 'fantia',  '5007');
+INSERT INTO script_creator_platform (script_creator_id, platform, platform_author_id, url) VALUES
+    (1, 'fantia',  '4001', 'https://fantia.example/fanclubs/4001'),
+    (1, 'fanbox',  '4002', 'https://dave.fanbox.example/'),   -- vanity 名和 id 对不上：URL 推不出来的实例
+    (2, 'patreon', '5005', 'https://patreon.example/erin'),
+    (4, 'fanbox',  '5006', NULL),                             -- 边界：只有 id，主页还没抓到
+    (5, 'fantia',  '5007', 'https://fantia.example/fanclubs/5007');
 
 INSERT INTO script_creator_alias (script_creator_id, alias, language, source) VALUES
     (1, 'DaveScripts', 'en', 'crawler'),
@@ -84,8 +86,16 @@ INSERT INTO media_tag (media_id, tag_id) VALUES
     (1, 1), (1, 6),
     (2, 2),
     (4, 4), (5, 4),
-    (7, 3), (7, 7),
+    (7, 3), (7, 7), (7, 8),
     (12, 7);
+
+-- tag 的多语言（D25）：翻译是 manual 别名，别的写法是 crawler 别名。
+-- 展示按当前 URL 语言取，取不到回退 name 原文（1、2 就是无别名的回退边界）。
+INSERT INTO tag_alias (tag_id, alias, language, source) VALUES
+    (3, '音声',          'ja', 'manual'),
+    (4, '総集編',        'ja', 'crawler'),
+    (7, '日本語',        'ja', 'manual'),
+    (8, 'Ear Cleaning', 'en', 'manual');
 
 INSERT INTO media_download (media_id, platform, url) VALUES
     (1, 'store_a', 'https://store-a.example/items/SSIS-001'),

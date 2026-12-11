@@ -9,6 +9,7 @@
 - 登录态归 Go：会话 cookie 由 Go 签发（HttpOnly），前端只转发，每个接口由 Go 自己校验。
 - SSR 输出里不得出现个人数据：个人状态只从浏览器侧补取，不在组件里直接 `useFetch('/me/...')` 再靠水合兜底。
 - 让 AI 自己验收：类型检查、lint、Playwright 测试跑绿才算完。爬虫侧是纯逻辑解析模块加 HTML fixture 的 pytest，不碰浏览器（见「爬虫条款」）。
+- 未上线，DDL 直改：表结构还没冻结，改表直接改 `backend/db/migrations/` 里的现有迁移文件，不追加新迁移；改完 `bash scripts/dev-db.sh` 清库重建验收。本机库停在旧版时 reset 的 Down 可能报错（旧库没有新 Down 要删的表），清 schema 重跑即可。上线有真实数据后改为只增不改。
 - 配置三段式透传：配置文件里的 `${VAR}` 占位、`.env.example`、compose 的 `environment:` 三处一起改，漏第三处只会在生产上炸。
 - 生成的代码不手改：OpenAPI 生成的客户端和服务端骨架，以及以后的数据库访问层，都算生成物，lint 排除它们。lint 规则从 warn 起步，逐步收紧。
 - 文本文件一律 LF，靠根目录的 `.gitattributes` 保证。两台机器检出要一致，不然 bash 脚本在 Windows 上跑不起来。
