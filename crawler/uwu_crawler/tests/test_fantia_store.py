@@ -83,3 +83,24 @@ def test_pending_parse_queue(tmp_path):
     store.mark_deferred(2)
     assert [p.post_id for p in store.pending_parse()] == [1]
     assert sorted(p.post_id for p in store.pending_parse(include_deferred=True)) == [1, 2]
+
+
+def test_discovered_flow(tmp_path):
+  """collect：stat 0 新行/刷新；已处理行 meta 不动（列表占位标题不覆盖干净标题）"""
+  with _store(tmp_path) as store:
+    assert store.upsert_discovered(9, "https://fantia.jp/posts/9",
+                                   title="リスト占位", updated_at="2026-12-07 23:18") == "new"
+    row = store.get_post(9)
+    assert row.stat == int(Stat.DISCOVERED) and row.title == "リスト占位"
+
+    assert store.upsert_discovered(9, "https://fantia.jp/posts/9",
+                                   title="リスト占位2", updated_at="2026-12-08 00:00") == "refreshed"
+    assert store.get_post(9).title == "リスト占位2"
+
+    # 走到 PARSED 后再 collect：列表 meta 不覆盖解析产物，只刷 last_seen
+    store.upsert_post(9, "https://fantia.jp/posts/9")
+    store.save_parsed(9, {"title": "干净标题", "fanclub_id": 287291})
+    assert store.upsert_discovered(9, "https://fantia.jp/posts/9",
+                                   title="リスト占位3") == "seen"
+    row = store.get_post(9)
+    assert row.stat == int(Stat.PARSED) and row.title == "干净标题"

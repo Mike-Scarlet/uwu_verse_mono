@@ -17,9 +17,10 @@ DLSITE_PROXY_SERVER = None
 # 默认创作者（ミラクルブ / ミラ），单帖验证用；以后 fanclub collect 阶段从这里起步
 DEFAULT_FANCLUB_ID = 287291
 
-# 状态库与运行数据根（data/ 整体 gitignore）
+# 状态库与运行数据根（data/ 整体 gitignore）。库里是 post + media 两张状态表，
+# media 跨站共享，库不隶属于任何一站，所以叫 crawler.db（原 fantia.db，2026-12-12 改）
 DATA_ROOT = os.path.join(_project_root, "data")
-FANTIA_DB_PATH = os.path.join(DATA_ROOT, "fantia.db")
+CRAWLER_DB_PATH = os.path.join(DATA_ROOT, "crawler.db")
 
 # 媒体商店：body_links 里命中这些域名的链接才算媒体候选（resolve 阶段用）。
 # 平台 -> 域名列表；新商店（FANZA / Steam 等）在这里加一行 + sites/ 下建 adapter

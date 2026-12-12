@@ -11,7 +11,7 @@ from uwu_crawler.sites.fantia.consts import FantiaDef
 from uwu_crawler.sites.fantia.creators import apply_creator_hooks
 from uwu_crawler.sites.fantia.parse import parse_post_html
 from uwu_crawler.sites.fantia.store import FantiaPostStore
-from config import FANTIA_DB_PATH
+from config import CRAWLER_DB_PATH
 
 # parse 入口：离线解析已抓的 post HTML -> data/fantia/parsed/{id}.json，stat 1->2
 # （没抓过先跑 fetch_post.py）。纯本地零网络，批量不触爬虫条款。
@@ -34,7 +34,7 @@ def main():
   apply_creator_hooks(parsed.get("fanclub_id") or 0, parsed)
   FantiaDef.save_parsed_json(args.id, parsed)
 
-  with FantiaPostStore(FANTIA_DB_PATH) as store:
+  with FantiaPostStore(CRAWLER_DB_PATH) as store:
     store.save_parsed(args.id, parsed)
 
   print(f"[parse] {args.id} -> {FantiaDef.parsed_json_path(args.id)}")

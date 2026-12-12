@@ -63,6 +63,42 @@ class FantiaPostStore:
   def get_post(self, post_id: int) -> Optional[FantiaPostItem]:
     return self.db.QueryOne(FantiaPostItem, where="post_id = ?", params=(post_id,))
 
+  def upsert_discovered(self, post_id: int, url: str, title: str = "",
+                        posted_at: str = "", updated_at: str = "",
+                        now: Optional[float] = None) -> str:
+    """collect 入口（stat 0）：新行插入列表 meta；stat 0 旧行刷新列表 meta
+    （列表标题是占位，「更新」时间戳变新是增量信号）；已过 collect 的行
+    （stat>0）meta 不动——详情页字段比列表卡权威，只刷新 last_seen。
+    返回 "new" / "refreshed" / "seen"。"""
+    if now is None:
+      now = time.time()
+    cur = self.get_post(post_id)
+    if cur is None:
+      self.db.InsertRecord(FantiaPostItem(
+          post_id=post_id, url=url, title=title, posted_at=posted_at,
+          updated_at=updated_at, stat=int(Stat.DISCOVERED),
+          first_seen=now, last_seen=now), on_conflict="OR IGNORE")
+      self.db.Commit()
+      return "new"
+    if int(cur.stat) == int(Stat.DISCOVERED):
+      item = FantiaPostItem(post_id=post_id)
+      item.title = title
+      item.posted_at = posted_at
+      item.updated_at = updated_at
+      item.last_seen = now
+      self.db.RecordFieldChanged(item, ["title", "posted_at", "updated_at", "last_seen"])
+      self.db.Commit()
+      return "refreshed"
+    item = FantiaPostItem(post_id=post_id)
+    item.last_seen = now
+    self.db.RecordFieldChanged(item, ["last_seen"])
+    self.db.Commit()
+    return "seen"
+
+  def pending_fetch(self) -> list[FantiaPostItem]:
+    """collect 出的待抓队列（stat 0 discovered；wrapper 按主键升序 = 旧帖在前）"""
+    return self.db.QueryRecords(FantiaPostItem, where="stat = ?", params=(int(Stat.DISCOVERED),))
+
   def pending_parse(self, include_deferred: bool = False) -> list[FantiaPostItem]:
     """待解析的 post（FETCHED，页面已存本地，可离线重试）；
     include_deferred 连挂起帖一起取"""

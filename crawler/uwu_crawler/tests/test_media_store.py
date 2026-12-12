@@ -77,3 +77,20 @@ def test_failure_and_pending_queue(tmp_path):
     store.mark_failed("dlsite:RJ00000002")
     keys = sorted(m.media_key for m in store.pending_resolve())
     assert keys == ["dlsite:RJ00000001", "dlsite:RJ00000002"]   # PENDING + 失败都可重试
+
+
+def test_work_gone_terminal(tmp_path):
+  """下架作品（404）-> stat 3 work_gone 终态（2026-12-12 拍板）：
+  不再进待办队列，批量层算处理完毕（无页面数据也收编帖子）"""
+  from uwu_crawler.storage.media_store import MEDIA_PROCESSED_STATS, is_processed
+
+  with _mstore(tmp_path) as store:
+    key = "dlsite:RJ00000003"
+    store.register("dlsite", "RJ00000003", "u")
+    store.mark_work_gone(key)
+    row = store.get(key)
+    assert row.stat == int(MediaStat.WORK_GONE)
+    assert all(m.media_key != key for m in store.pending_resolve())  # 不再重试
+    assert is_processed(row)
+    assert int(MediaStat.WORK_GONE) in [int(s) for s in MEDIA_PROCESSED_STATS]
+    assert not is_processed(None)

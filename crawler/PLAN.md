@@ -18,16 +18,43 @@ pytest 20 个全绿。决策见 D47-D50、D53。
   封面本体抓取（Product LD image[0]，浏览器页取字节，落 data/dlsite/images/，
   幂等跳过）；零媒体帖 → stat 6 deferred（= D10 的 todo，已用公告帖实测）
 - is_r18 / media_guess 已删（D53）：标题以商店页为准，站内不做 R18 评级
+- 缓存优先（2026-12-12）：fetch/resolve 本地 HTML 命中不请求页面（`--refresh` 强制
+  重抓），封面本体按盘上文件判、缺了只补图；全程离线时浏览器不启动——改解析方案
+  重跑 parse/resolve 即可，零网络。商店页四字段入库：販売日/作品形式/ファイル形式/
+  ジャンル（ジャンル是 tag 原型，提交侧映射）。状态库 fantia.db 改名 crawler.db
+  （media 跨站共享，库不隶属任何一站）
+- fanclub collect（2026-12-12，D49 collect 段落地）：collect_fanclub.py 列表翻页
+  （缓存优先，rel=next 终止，页间 2s），287291 全量 9 页 162 帖落 stat 0；列表卡
+  「更新」时间戳做增量信号（与 JSON-LD 归一到分钟精度比对，免秒级误报）。
+  批量编排备好：fetch_fanclub_posts.py（dry-run 默认）+ parse_fanclub_posts.py
+  （纯离线）
+- **fanclub 全量抓解析完（2026-12-12）**：162 帖 fetch 162/162、parse 全量离线重出
+  零失败。形态：159 帖单节正文（无档位分节）、3 帖空正文（合法，非付费墙）、
+  5 帖多作品合集帖（最多一帖 11 作品，resolve 多候选真样本）。502 条正文链接
+  域名普查：d***e.com 87（75 独立作品）/ fantia 商品 174（78 独立 product）/
+  FANBOX 67 / 噪声（forms/UwU/SNS/帖内贴图）其余
+- 创作者钩子 287291 落地：ミラ发帖模板化，钩子把 body_links 分桶进
+  parsed['media_refs']（dlsite 作品 / FANBOX / 其余三桶）。fantia 商品链接每帖
+  恰一个且 product_id 随帖不同；**站长拍板（2026-12-12）：ミラ的 fantia 商品
+  `<a>` 一律跳过、不作媒体候选——决策只针对ミラ**，跳过的落 other 桶留档
+  （82 帖 / 78 product，其中 23 帖只有商品没 d***e 链接，现在会正确落 deferred）。
+  改钩子重跑 parse_fanclub_posts.py 即整体重出（队列默认含 stat 2）
+- **resolve 全量落地（2026-12-12）**：75 个独立作品全部处理——70 resolved
+  （封面本体全落 data/dlsite/images/）+ 5 work_gone（下架 404）。post 侧 70 帖
+  收编 stat 3、92 帖 deferred（零 d***e 候选池：公告/周边/FANBOX-only，= D10
+  池）、0 卡住。批量 resolve_fanclub_posts.py（dry-run 默认 / --limit 试跑 /
+  收口 sweep / 候选全终态才收编）；每媒体逻辑抽到 sites/dlsite/resolve.py 单帖
+  批量共用。**站长拍板：MediaStat.WORK_GONE = 3 终态**（下架不再重开页面，
+  对齐 post 侧 out_of_scope）。曾遇 1 次 ERR_ABORTED 瞬时封面失败落 -2，
+  重跑只补图即收编——补图路径实测通过
 
 ## 下一步（顺序按依赖排）
 
-1. **R18 帖抓取扩样本**：多抓几发不同形态的帖（档位分节、付费墙、合集帖——一个
-   post 带多个商店链接）验证 resolve 的多候选路径；付费档位入哪些是运营决策
-2. **fanclub collect**：翻 `/fanclubs/287291/posts?page=N` 全量落 meta（批量纪律：
-   先报数量）；列表卡「更新」时间戳做增量信号
-3. **创作者钩子**：287291 ミラ的「タイムシート一覧表」索引帖（post 1464630）专项
-   解析，`sites/fantia/creators.py` 的 HOOKS 留好了缝
-4. **submit 契约**：爬虫交什么（post/媒体/圆三层数据怎么映射五记录）、怎么认证给
-   Go——跟写侧设计一起定（架构文档 §12 挂起），之后补 stat submitted 流转
-5. **Fanbox / Patreon adapter**：等 fantia 全链路跑通再铺（Fanbox 是 SPA，数据形状
-   单独看）
+1. **submit 契约**：爬虫交什么（post/媒体/圆三层数据怎么映射五记录）、怎么认证给
+   Go——跟写侧设计一起定（架构文档 §12 挂起），之后补 stat submitted 流转。
+   collect → fetch → parse → resolve 已全量贯通（2026-12-12），数据底稿齐了
+2. **媒体范围后续决策**：fantia 商品页ミラ已拍板跳过（仅限ミラ）；其他创作者出现
+   fantia 商品 / FANZA / Getchu 等新形态时再议进不进 MEDIA_SHOPS（D53 旋钮）
+3. **索引帖正文专项**（可选）：2106102 类一覧表帖正文有 ~15 条目是纯文本（只 1 条
+   带链接），钩子拿到了链接但文本条目要专项提取——作品多有自己的单帖，优先级低
+4. **FANBOX adapter**：27 帖带 FANBOX 链接（PLAN 第 5 步，SPA 数据形状单独看）

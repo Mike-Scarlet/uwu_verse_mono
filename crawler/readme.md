@@ -10,8 +10,11 @@ JSON，为后续写侧（提交 Go 后端）的设计提供底稿。骨架沿用
 config.py           运行配置：代理、默认 fanclub、data 根、媒体商店域名表
 scripts/            入口脚本
   login_fantia.py   人工登录一次写持久 profile（未登录自动弹窗、轮询自动续）
+  collect_fanclub.py    fanclub 列表翻页（dry-run 默认，--execute 入库 stat 0）
   fetch_post.py     抓单个 post：整页 HTML 落盘 + 状态库登记
+  fetch_fanclub_posts.py  批量 fetch discovered 队列（dry-run 默认，--execute）
   parse_post.py     离线解析：HTML -> 结构化 JSON
+  parse_fanclub_posts.py  批量离线解析（零网络，不触批量纪律）
   resolve_post.py   媒体识别：正文商店链接 -> 开商店页取权威数据（D53）
 uwu_crawler/        核心包
   browser/          Playwright 会话（系统 Chrome + 持久 profile）与登录壳
@@ -20,7 +23,7 @@ uwu_crawler/        核心包
   sites/dlsite/     dlsite adapter：consts / fetch / parse（Product JSON-LD 打底）
   tests/            pytest（纯逻辑解析 + fixture，不碰浏览器）
 playground/         探查脚本（下划线前缀，使命完成就删）
-data/               运行数据（gitignore）：HTML、解析 JSON、fantia.db
+data/               运行数据（gitignore）：HTML、解析 JSON、crawler.db
 browser_session_*/  各站登录态 profile（gitignore）
 ```
 
@@ -39,13 +42,14 @@ pip install -r requirements.txt
 python scripts/login_fantia.py
 
 # 抓一个 post（登录是硬需求：匿名连全年齢帖正文都拿不到）
+# 缓存优先：本地已有 HTML 就不请求页面（改解析方案时重跑 parse 即可），--refresh 强制重抓
 python scripts/fetch_post.py --id 4363318
 
 # 离线解析（纯本地零网络）-> data/fantia/parsed/{id}.json
 python scripts/parse_post.py --id 4363318
 
-# 媒体识别（D53）：正文商店链接 -> 开商店页取 Product 结构化数据 -> medias 表；
-# 零媒体的帖进 stat 6 deferred（= D10 的 todo）
+# 媒体识别（D53）：正文商店链接 -> 商店页取 Product 结构化数据 -> medias 表；
+# 商店页同样缓存优先（封面本体按盘上文件判，缺了只补图）；零媒体的帖进 stat 6 deferred
 python scripts/resolve_post.py --id 4346870
 
 # 单测（纯逻辑 + fixture，不碰浏览器）
@@ -62,14 +66,18 @@ python -m pytest uwu_crawler/tests -q
 
 ## 流水线与状态机
 
-collect → fetch → parse → submit（D49）。当前 MVP 覆盖 fetch → parse；
-collect（fanclub 翻页）和 submit（交 Go 后端，契约挂起在架构文档 §12）后续接。
-状态机：0 discovered / 1 fetched / 2 parsed / 3 submitted / 4 out_of_scope /
-5 deferred（= D10 的 todo，识别不出媒体的挂起）/ -1 fetch 失败 / -2 parse 失败。
-重抓即视为更新，重置回 1 重走 parse。
+collect → fetch → parse → resolve → submit（D49）。当前 MVP 覆盖 fetch → parse →
+resolve；collect（fanclub 翻页）和 submit（交 Go 后端，契约挂起在架构文档 §12）后续接。
+状态机：0 discovered / 1 fetched / 2 parsed / 3 resolved / 4 submitted /
+5 out_of_scope / 6 deferred（= D10 的 todo，识别不出媒体的挂起）/
+-1 fetch 失败 / -2 parse 失败。
+抓取默认缓存优先：本地 HTML 命中就不请求页面，`--refresh` 才强制重抓（重抓即视为
+更新，重置回 1 重走 parse）。parse/resolve 的重跑是纯离线的，改解析方案不用重新请求。
 
 ## 创作者级解析钩子
 
-某些创作者的特定 post 需要专项解析（如 287291 ミラ的「タイムシート一覧表」索引帖）。
-注册在 `uwu_crawler/sites/fantia/creators.py` 的 `HOOKS`，按 fanclub_id 生效；
-MVP 只留缝。
+某些创作者的特定 post 需要专项解析。注册在 `uwu_crawler/sites/fantia/creators.py`
+的 `HOOKS`，按 fanclub_id 生效。287291 ミラ已落地（2026-12-12）：其发帖模板化，
+钩子把 body_links 分桶进 `media_refs`（dlsite 作品 / FANBOX 帖 / 其余三桶；
+fantia 商品 `<a>` 按站长拍板跳过、只落其余桶且仅限ミラ），默认字段不动；
+改钩子后重跑 `parse_fanclub_posts.py` 即整体重出。
