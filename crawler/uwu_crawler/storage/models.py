@@ -51,7 +51,17 @@ class MediaItem:
   circle_url: str = Field(not_null=True, default="")  # 圆 profile 页
   price: str = Field(not_null=True, default="")       # 商店标价原样（如 "1072"）
   currency: str = Field(not_null=True, default="")    # 如 "JPY"
+  thumb_url: str = Field(not_null=True, default="")   # 商店主图 URL（Product LD image[0]）；
+                                                      # 本体落 data/dlsite/images/，进图床是 submit 前的事（D9/D31）
   stat: int = Field(not_null=True, default=0)
+  """media stat 生命周期（2026-12-12 细分：封面失败单独成态，批量层按状态分支）：
+    0  = pending            已登记候选，商店页未取
+    1  = resolved           商店页已取 + 封面本体已落盘（终态）
+    2  = resolved_no_thumb  商店页已取但商店没有封面（LD 只有占位图；合法终态，D39）
+    -1 = resolve_failed     商店页打不开/结构超规，可重跑
+    -2 = thumb_failed       thumb_url 已入库但本体没抓到（常见于出口 IP 被限）；
+                            只补图不重开作品页，批量层按它决定换出口重试
+  """
   first_seen: float = Field(not_null=True)
   last_seen: float = Field(not_null=True)
 

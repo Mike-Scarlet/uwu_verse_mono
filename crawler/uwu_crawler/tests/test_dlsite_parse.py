@@ -18,11 +18,19 @@ _SYNTHETIC_HTML = """<!DOCTYPE html>
   "sku":"RJ01234567",
   "brand":{"@type":"Brand","name":"テストサークル",
            "url":"https://www.dlsite.com/maniax/circle/profile/=/maker_id/RG01234567.html"},
+  "image":["https://img.dlsite.jp/modpub/images2/work/doujin/RJ01235000/RJ01234567_img_main.jpg",
+           "https://img.dlsite.jp/modpub/images2/work/doujin/RJ01235000/RJ01234567_img_smp1.jpg"],
   "offers":{"@type":"Offer","availability":"https://schema.org/InStock",
             "price":"1072","priceCurrency":"JPY",
             "url":"https://www.dlsite.com/maniax/work/=/product_id/RJ01234567.html"}}]
 </script>
 </head><body><div class="work_name">テスト作品</div></body></html>"""
+
+# 无封面作品：LD image 只有站点占位图（实案 2026-12-12，视同没有）
+_PLACEHOLDER_HTML = """<html><head><script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Product","name":"テスト作品","sku":"RJ09999999",
+ "image":["https://www.dlsite.com/images/web/home/no_img_main.gif"]}
+</script></head><body></body></html>"""
 
 
 def test_product_ld_fields():
@@ -35,6 +43,15 @@ def test_product_ld_fields():
   assert parsed["price"] == "1072"
   assert parsed["currency"] == "JPY"
   assert parsed["url"].endswith("product_id/RJ01234567.html")
+  assert parsed["thumb_url"] == ("https://img.dlsite.jp/modpub/images2/work/doujin/"
+                                 "RJ01235000/RJ01234567_img_main.jpg")   # LD image[0]
+
+
+def test_placeholder_cover():
+  """无封面作品：LD image 只有占位图 -> thumb_url 空（缺缩略图是合法边界，D39）"""
+  parsed = parse_work_html(_PLACEHOLDER_HTML)
+  assert parsed["title"] == "テスト作品"
+  assert parsed["thumb_url"] == ""
 
 
 def test_no_product_ld():

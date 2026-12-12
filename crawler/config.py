@@ -10,6 +10,10 @@ _project_root = os.path.dirname(os.path.abspath(__file__))
 # 改代理要重新登录/过挑战（ScrapeAll WORK_RULES 第 5 条同源）
 FANTIA_PROXY_SERVER = None
 
+# dlsite 出口代理；None = 直连。实站实证（2026-12-12）：商店页对被限 IP 只给
+# 占位图/不给真实内容——出口 IP 影响内容完整性，抓不到图先换出口再排查代码
+DLSITE_PROXY_SERVER = None
+
 # 默认创作者（ミラクルブ / ミラ），单帖验证用；以后 fanclub collect 阶段从这里起步
 DEFAULT_FANCLUB_ID = 287291
 
