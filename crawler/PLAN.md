@@ -47,12 +47,27 @@ pytest 20 个全绿。决策见 D47-D50、D53。
   批量共用。**站长拍板：MediaStat.WORK_GONE = 3 终态**（下架不再重开页面，
   对齐 post 侧 out_of_scope）。曾遇 1 次 ERR_ABORTED 瞬时封面失败落 -2，
   重跑只补图即收编——补图路径实测通过
+- **封面成品发布落地（2026-12-12，image-host.md §11 第 3 步，D54）**：70 张
+  resolved 封面全部转成品 WebP（等比缩长边 <=640、quality 从高往低试到
+  <=512 KiB、不写 EXIF/XMP/ICC）并直传本机图床，webp_key 回填 media 表
+  （本地库由 python_general_lib 的 Initiate 自动 ALTER 补列，同 released_at
+  套路）。纯逻辑 `uwu_crawler/cover_webp.py`（CoverDecodeError /
+  CoverTooLargeError 明确异常）+ `uwu_crawler/imghost_upload.py`（标准库
+  multipart，Bearer IMGHOST_TOKEN——与图床服务同一个变量同一个值，key 以
+  图床响应为准）+ `scripts/publish_covers.py` 编排（dry-run 默认 / --execute /
+  --limit，幂等：webp_key 在且成品在盘上就跳过；成品按 key 镜像落
+  data/dlsite/webp/，单行失败不挡整批、重跑自动补）。70/70 上传成功，全部
+  q=90 收敛、max 111 KiB / 560x420，GET 抽查可取回且无元数据；幂等复跑
+  70/70 跳过、零上传请求。pytest 45 全绿（+13：转换/收敛/异常分支/multipart/
+  上传错误分流）。Pillow==11.0.0 钉进 requirements 与根 AGENTS.md
 
 ## 下一步（顺序按依赖排）
 
 1. **submit 契约**：爬虫交什么（post/媒体/圆三层数据怎么映射五记录）、怎么认证给
    Go——跟写侧设计一起定（架构文档 §12 挂起），之后补 stat submitted 流转。
-   collect → fetch → parse → resolve 已全量贯通（2026-12-12），数据底稿齐了
+   collect → fetch → parse → resolve 已全量贯通（2026-12-12），数据底稿齐了；
+   封面成品已先行发布进图床（media.webp_key 已回填），契约里的 thumbnail_key
+   直接从它取（image-host.md §11 第 4 步的「上传接线」就绪，缺的只是 submit 本身）
 2. **媒体范围后续决策**：fantia 商品页ミラ已拍板跳过（仅限ミラ）；其他创作者出现
    fantia 商品 / FANZA / Getchu 等新形态时再议进不进 MEDIA_SHOPS（D53 旋钮）
 3. **索引帖正文专项**（可选）：2106102 类一覧表帖正文有 ~15 条目是纯文本（只 1 条

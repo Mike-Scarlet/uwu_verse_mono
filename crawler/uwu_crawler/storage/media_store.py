@@ -104,6 +104,15 @@ class MediaStore:
     self.db.RecordFieldChanged(item, ["stat"])
     self.db.Commit()
 
+  def save_webp_key(self, media_key: str, webp_key: str):
+    """成品 WebP 已上传图床：回填 webp_key（D54）。
+    key 按内容 SHA-256 算，同内容同 key，重传天然幂等；源图变了（换封面重抓）
+    key 会跟着变，以最后一次上传为准直接覆盖。"""
+    item = MediaItem(media_key=media_key)
+    item.webp_key = webp_key
+    self.db.RecordFieldChanged(item, ["webp_key"])
+    self.db.Commit()
+
   def mark_resolved_no_thumb(self, media_key: str):
     """确定无封面（图片 URL 404 等）：THUMB_FAILED -> RESOLVED_NO_THUMB（合法终态）"""
     item = MediaItem(media_key=media_key)

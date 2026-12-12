@@ -51,6 +51,11 @@ class MediaItem:
   currency: str = Field(not_null=True, default="")    # 如 "JPY"
   thumb_url: str = Field(not_null=True, default="")   # 商店主图 URL（Product LD image[0]）；
                                                       # 本体落 data/dlsite/images/，进图床是 submit 前的事（D9/D31）
+  webp_key: str = Field(not_null=True, default="")    # 图床成品 WebP key（ab/cdef….webp，D54）；
+                                                      # 上传成功回填，submit 的 thumbnail_key 从它来。
+                                                      # 本地库 ALTER 补列与 released_at 等同套路：
+                                                      # python_general_lib 的 Initiate 对缺列自动
+                                                      # ALTER TABLE ADD COLUMN，模型加字段即生效
   released_at: str = Field(not_null=True, default="")     # 販売日 ISO（LD 没日期，取作品情報表 DOM）
   work_formats: str = Field(not_null=True, default="")    # 作品形式 json 数组（["ボイス・ASMR"]…）
   file_formats: str = Field(not_null=True, default="")    # ファイル形式 json 数组（["WAV"]…）

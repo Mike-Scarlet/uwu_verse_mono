@@ -17,6 +17,7 @@ class DlsiteDef:
   data_dir = os.path.join(_project_root, "data", "dlsite")
   works_dir = os.path.join(data_dir, "works")
   images_dir = os.path.join(data_dir, "images")   # 封面本体（进图床是 submit 前的事，D9/D31）
+  webp_dir = os.path.join(data_dir, "webp")       # 成品 WebP，按图床 key 镜像落盘（D54）
 
   @classmethod
   def work_url(cls, code: str) -> str:
@@ -26,6 +27,11 @@ class DlsiteDef:
   @classmethod
   def work_html_path(cls, code: str) -> str:
     return os.path.join(cls.works_dir, f"{code}.html")
+
+  @classmethod
+  def webp_path(cls, key: str) -> str:
+    """成品 WebP 落盘路径：与图床目录布局一致（key 形如 ab/cdef….webp，含一级子目录）"""
+    return os.path.join(cls.webp_dir, *key.split("/"))
 
   @classmethod
   def work_image_path(cls, code: str, url: str) -> str:

@@ -16,12 +16,15 @@ scripts/            入口脚本
   parse_post.py     离线解析：HTML -> 结构化 JSON
   parse_fanclub_posts.py  批量离线解析（零网络，不触批量纪律）
   resolve_post.py   媒体识别：正文商店链接 -> 开商店页取权威数据（D53）
+  publish_covers.py 封面成品发布：WebP 转换 + 直传图床 + key 回填（D54，dry-run 默认）
 uwu_crawler/        核心包
   browser/          Playwright 会话（系统 Chrome + 持久 profile）与登录壳
   storage/          sqlite 模型与 store（post/media 两张状态表，语义见 docstring）
   sites/fantia/     fantia adapter：consts / fetch / parse / store / login / creators
   sites/dlsite/     dlsite adapter：consts / fetch / parse（Product JSON-LD 打底）
-  tests/            pytest（纯逻辑解析 + fixture，不碰浏览器）
+  cover_webp.py     封面成品转换纯逻辑（D54）：解码 -> 摆正 -> 缩到 640 -> WebP 收敛 512KiB
+  imghost_upload.py 图床上传客户端（D54）：POST /upload，Bearer IMGHOST_TOKEN，回 key
+  tests/            pytest（纯逻辑解析 + fixture，不碰浏览器不碰网络）
 playground/         探查脚本（下划线前缀，使命完成就删）
 data/               运行数据（gitignore）：HTML、解析 JSON、crawler.db
 browser_session_*/  各站登录态 profile（gitignore）
@@ -52,7 +55,15 @@ python scripts/parse_post.py --id 4363318
 # 商店页同样缓存优先（封面本体按盘上文件判，缺了只补图）；零媒体的帖进 stat 6 deferred
 python scripts/resolve_post.py --id 4346870
 
-# 单测（纯逻辑 + fixture，不碰浏览器）
+# 封面成品发布（D54 第 3 步）：stat 1 媒体的封面 -> 成品 WebP（长边 <=640、
+# 单张 <=512 KiB，不写 EXIF/XMP/ICC）-> 直传图床 POST /upload -> webp_key 回填。
+# 幂等：key 在账上且成品在盘上的行跳过；成品按 key 镜像落 data/dlsite/webp/。
+# 图床用本机的（先 `cd imghost && go run .`），IMGHOST_TOKEN 与图床服务同一个值
+python scripts/publish_covers.py                      # dry-run 报数量
+python scripts/publish_covers.py --execute --limit 3  # 试传 3 张
+python scripts/publish_covers.py --execute            # 全量
+
+# 单测（纯逻辑 + fixture，不碰浏览器不碰网络）
 python -m pytest uwu_crawler/tests -q
 ```
 

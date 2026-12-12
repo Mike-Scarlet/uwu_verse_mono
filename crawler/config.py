@@ -27,3 +27,9 @@ CRAWLER_DB_PATH = os.path.join(DATA_ROOT, "crawler.db")
 MEDIA_SHOPS = {
     "dlsite": ["dlsite.com"],
 }
+
+# 图床（imghost，D54）：爬虫直连 POST {IMAGE_HOST_URL}/upload（Bearer 令牌）。
+# 地址默认本机起的服务；令牌取 IMGHOST_TOKEN 环境变量（与图床服务读的是同一个
+# 变量名同一个值，两边的令牌天然一致）。令牌只进环境/.env，永不进 git。
+IMAGE_HOST_URL = os.environ.get("IMAGE_HOST_URL", "http://127.0.0.1:8090")
+IMGHOST_TOKEN = os.environ.get("IMGHOST_TOKEN", "")

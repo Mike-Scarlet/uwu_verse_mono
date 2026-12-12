@@ -1,5 +1,6 @@
 beautifulsoup4
 lxml
+Pillow==11.0.0         # 封面成品 WebP 编码（D54 第 3 步）：EXIF/XMP/ICC 不传参就不写，输出干净
 playwright==1.62.0
 patchright==1.62.3     # playwright 反检测分支（与 ScrapeAll 同版：1.62 起两驱动同源
                        # chromium_revision，对齐系统 Chrome；Fantia 暂用不到，留着备用）
