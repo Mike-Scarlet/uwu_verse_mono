@@ -131,7 +131,7 @@ export type MediaBlock = {
      */
     media_creator: CreatorSummary;
     /**
-     * 下载方式，按平台名、地址升序。地址里的 affiliate 由 Go 读的时候拼上
+     * 下载方式，按平台名、地址升序。没有下载方式就是空数组
      */
     downloads: Array<Download>;
     /**
@@ -141,7 +141,7 @@ export type MediaBlock = {
 };
 
 /**
- * 媒体的一处发布地址
+ * 媒体的一处发布地址：原始地址，和回填了才有的推广地址
  */
 export type Download = {
     /**
@@ -149,9 +149,13 @@ export type Download = {
      */
     platform: string;
     /**
-     * 发布地址，带着 affiliate 参数
+     * 原始的发布地址，不带推广参数
      */
     url: string;
+    /**
+     * 带推广参数的完整地址（D57）。库里单独一列，站长回填；还没回填就是 null， 前端回退到 url
+     */
+    affiliate_url: string | null;
 };
 
 /**

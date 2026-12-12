@@ -376,7 +376,7 @@ components:
           description: 名下的媒体创作者，链回媒体创作者页用
         downloads:
           type: array
-          description: 下载方式，按平台名、地址升序。地址里的 affiliate 由 Go 读的时候拼上
+          description: 下载方式，按平台名、地址升序。没有下载方式就是空数组
           items:
             $ref: '#/components/schemas/Download'
         script_units:
@@ -387,15 +387,20 @@ components:
 
     Download:
       type: object
-      description: 媒体的一处发布地址
-      required: [platform, url]
+      description: 媒体的一处发布地址：原始地址，和回填了才有的推广地址
+      required: [platform, url, affiliate_url]
       properties:
         platform:
           type: string
           description: 平台名，小写
         url:
           type: string
-          description: 发布地址，带着 affiliate 参数
+          description: 原始的发布地址，不带推广参数
+        affiliate_url:
+          type: [string, 'null']
+          description: >-
+            带推广参数的完整地址（D57）。库里单独一列，站长回填；还没回填就是 null，
+            前端回退到 url
 
     # ── 脚本单元块 ──────────────────────────────────────────────
     ScriptUnitBlock:

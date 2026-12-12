@@ -1,4 +1,4 @@
-// uwuverse 后端入口。第 1 步只有 /health：探活并真探数据库。
+// uwuverse 后端入口。/health 探活并真探数据库；/api/ 是读接口（第 4 步），装配在 internal/httpapi。
 // 运维件第一天配齐（D42）：slog 结构化日志、panic 恢复、请求日志、每请求超时、优雅退出。
 package main
 
@@ -15,6 +15,10 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/mike-scarlet/uwuverse-backend/internal/db"
+	"github.com/mike-scarlet/uwuverse-backend/internal/httpapi"
+	"github.com/mike-scarlet/uwuverse-backend/internal/logic"
 )
 
 func main() {
@@ -24,6 +28,12 @@ func main() {
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
 		logger.Error("DATABASE_URL is required")
+		os.Exit(1)
+	}
+	// 图床的对外地址。库里只存 key，缺了它拼不出缩略图地址，所以同样是必填（D31）
+	imageBaseURL := os.Getenv("IMAGE_BASE_URL")
+	if imageBaseURL == "" {
+		logger.Error("IMAGE_BASE_URL is required")
 		os.Exit(1)
 	}
 
@@ -43,6 +53,13 @@ func main() {
 		os.Exit(1)
 	}
 
+	// 契约坏了会在这里报错：起不来，好过起来以后接口全不对
+	api, err := httpapi.NewRouter(logic.New(db.New(pool), imageBaseURL))
+	if err != nil {
+		logger.Error("build api router failed", slog.Any("err", err))
+		os.Exit(1)
+	}
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
@@ -53,6 +70,7 @@ func main() {
 		}
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
+	mux.Handle("/api/", api)
 
 	handler := withRequestLog(withRecover(mux))
 	srv := &http.Server{
@@ -90,7 +108,8 @@ func withRecover(next http.Handler) http.Handler {
 					slog.Any("panic", v),
 					slog.String("stack", string(debug.Stack())),
 				)
-				writeJSON(w, http.StatusInternalServerError, map[string]string{"status": "internal_error"})
+				// 接口的错误体是 D46 的形状，业务码 50001。原因只进日志
+				writeJSON(w, http.StatusInternalServerError, map[string]any{"code": 50001, "message": "internal error"})
 			}
 		}()
 		next.ServeHTTP(w, r)

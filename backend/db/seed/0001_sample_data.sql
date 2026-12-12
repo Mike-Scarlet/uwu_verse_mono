@@ -9,6 +9,9 @@
 --   SSIS-001 / ssis001      media 1：标题是 SSIS-001，别名是 ssis001，归一后都含 ssis001
 --   缺缩略图                media 6；20、30、…、110 也没有
 --   隐藏记录                media_creator 4、script_creator 5、media 8、script_unit 10
+--   名下什么都没有          media_creator 6、script_creator 6：列表本来是空的，第 1 页照常返回（D52）
+--   推广地址                media 1 的两条下载方式有 affiliate_url，media 6 的没有；
+--                          批量的媒体里 id 是 10 的倍数的有（D57）
 --   付费还是免费            post 1、5、8、10–13 免费；2–4、6、7、9 付费（D55）
 --   脚本种类                script_unit 1、4、10、12 三种全有；2、5、6、9 是 L0 加 PST；3、8、11 只有 L0；
 --                          7 没有，认不出来（D56）
@@ -16,7 +19,7 @@
 --                          script_creator 3；没有下载方式：media 4 起的手写行；没有 post id、没有发布时间：
 --                          post 13，它所在的单元排「最新」时按收录时间算；没有脚本：media 11
 --
--- 数量：媒体 112，脚本单元 118，post 119。首页每页按 50 条算也有 3 页；
+-- 数量：媒体创作者 6，脚本创作者 6，媒体 112，脚本单元 118，post 119。首页每页按 50 条算也有 3 页；
 -- Dave 写过 65 个媒体，Alice 有 63 个媒体，两边的列表页都够翻两页。
 
 -- +goose Up
@@ -39,7 +42,8 @@ INSERT INTO media_creator (id, name, homepage_url, hidden, created_at) VALUES
     (2, 'Bob Circle',       'https://bob-circle.example',    false, now() - interval '250 days'),
     (3, 'Carol Works',      'https://patreon.example/carol', false, now() - interval '200 days'),
     (4, 'Dan Circle',       'https://dan-circle.example',    true,  now() - interval '150 days'),
-    (5, 'No Account Studio', NULL,                           false, now() - interval '100 days');
+    (5, 'No Account Studio', NULL,                           false, now() - interval '100 days'),
+    (6, 'Empty Studio',      'https://empty-studio.example',  false, now() - interval '50 days'); -- 名下一个媒体都没有
 
 INSERT INTO media_creator_platform (media_creator_id, platform, platform_author_id, url) VALUES
     (1, 'fantia',  '1001', 'https://fantia.example/fanclubs/1001'),
@@ -57,7 +61,8 @@ INSERT INTO script_creator (id, name, homepage_url, hidden, created_at) VALUES
     (2, 'Erin',            'https://patreon.example/erin',    false, now() - interval '260 days'),
     (3, 'Frank',           NULL,                              false, now() - interval '240 days'),
     (4, 'Grace',           'https://grace.example',           false, now() - interval '220 days'),
-    (5, 'Hidden Scripter', 'https://hidden-scripter.example', true,  now() - interval '200 days');
+    (5, 'Hidden Scripter', 'https://hidden-scripter.example', true,  now() - interval '200 days'),
+    (6, 'New Scripter',    NULL,                              false, now() - interval '50 days'); -- 名下一个脚本都没有
 
 INSERT INTO script_creator_platform (script_creator_id, platform, platform_author_id, url) VALUES
     (1, 'fantia',  '4001', 'https://fantia.example/fanclubs/4001'),
@@ -100,12 +105,13 @@ INSERT INTO tag_alias (tag_id, alias, language, source) VALUES
     (7, '日本語',        'ja', 'manual'),
     (8, 'Ear Cleaning', 'en', 'manual');
 
-INSERT INTO media_download (media_id, platform, url) VALUES
-    (1, 'store_a', 'https://store-a.example/items/SSIS-001'),
-    (1, 'store_b', 'https://store-b.example/v/10001'),
-    (2, 'store_a', 'https://store-a.example/items/two-authors'),
-    (3, 'store_a', 'https://store-a.example/items/two-platforms'),
-    (6, 'store_b', 'https://store-b.example/v/10006');
+-- affiliate_url（D57）：带推广参数的完整地址，没回填就是 NULL。media 1 的两条回填了
+INSERT INTO media_download (media_id, platform, url, affiliate_url) VALUES
+    (1, 'store_a', 'https://store-a.example/items/SSIS-001', 'https://store-a.example/items/SSIS-001?via=uwuverse'),
+    (1, 'store_b', 'https://store-b.example/v/10001',        'https://store-b.example/v/10001?via=uwuverse'),
+    (2, 'store_a', 'https://store-a.example/items/two-authors', NULL),
+    (3, 'store_a', 'https://store-a.example/items/two-platforms', NULL),
+    (6, 'store_b', 'https://store-b.example/v/10006',        NULL);
 
 -- 别名表里归一后相同的只能留一条，所以 ssis001 和它的全角写法只收了前一条
 INSERT INTO media_alias (media_id, alias, language, source) VALUES
@@ -182,8 +188,15 @@ SELECT i, (i % 7) + 1 FROM generate_series(13, 112) AS i
 UNION
 SELECT i, 4 FROM generate_series(15, 112, 5) AS i;
 
-INSERT INTO media_download (media_id, platform, url)
-SELECT i, 'store_a', 'https://store-a.example/items/sample-' || lpad(i::text, 3, '0')
+-- 每第 10 个回填了推广地址，一页里两种都有
+INSERT INTO media_download (media_id, platform, url, affiliate_url)
+SELECT
+    i,
+    'store_a',
+    'https://store-a.example/items/sample-' || lpad(i::text, 3, '0'),
+    CASE WHEN i % 10 = 0
+         THEN 'https://store-a.example/items/sample-' || lpad(i::text, 3, '0') || '?via=uwuverse'
+    END
 FROM generate_series(13, 112) AS i;
 
 -- Dave 给 Alice 的 60 个媒体各做了一个单元

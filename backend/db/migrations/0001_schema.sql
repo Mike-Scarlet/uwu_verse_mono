@@ -1,7 +1,8 @@
 -- 第 2 步建表。对应 docs/architecture.md 第 7 节存储结构和已定决策：
 -- D24 别名表 / D29 时间 / D30 隐藏状态 / D31 图床 key / D32、D55 post 的字段 /
--- D33 平台作者 id（行上带各平台主页） / D56 脚本种类 /
+-- D33 平台作者 id（行上带各平台主页） / D56 脚本种类 / D57 推广地址 /
 -- 默认方案 1 唯一键（待评）/ D36 归一函数写在 SQL 里。
+-- 末尾的两个视图给读接口用（第 4 步），不是新的记录。
 
 -- +goose Up
 
@@ -128,9 +129,10 @@ CREATE TABLE script_unit_kind (
 
 -- ── 下载方式（媒体的列表字段，第 7 节）──────────────────────
 CREATE TABLE media_download (
-    media_id bigint NOT NULL REFERENCES media (id) ON DELETE CASCADE,
-    platform text NOT NULL,
-    url      text NOT NULL, -- 干净地址，affiliate 由 Go 拼（第 12 节明确推迟的）
+    media_id       bigint NOT NULL REFERENCES media (id) ON DELETE CASCADE,
+    platform       text NOT NULL,
+    url            text NOT NULL, -- 原始的干净地址
+    affiliate_url  text, -- D57：带推广参数的完整地址，单独一列，站长回填；没回填就是 NULL
     PRIMARY KEY (media_id, platform, url)
 );
 
@@ -202,7 +204,34 @@ CREATE TABLE script_creator_platform (
     UNIQUE (platform, platform_author_id)
 );
 
+-- ── 读接口用的两个视图（D30）：什么叫「可见」只在这里写一遍 ──
+-- 一条记录隐藏了，读接口一律不返回，连带着它也不返回：媒体带着媒体创作者，
+-- 脚本单元带着媒体和脚本创作者。查询一律从视图取，隐藏规则不在各处重复。
+CREATE VIEW visible_media AS
+SELECT m.id, m.media_creator_id, m.title, m.media_type, m.thumbnail_key, m.created_at
+FROM media m
+JOIN media_creator c ON c.id = m.media_creator_id
+WHERE NOT m.hidden AND NOT c.hidden;
+
+-- published_at：单元下最早的 post 发布时间，post 都没有发布时间就是 NULL（D29）。
+-- 「最新」按 COALESCE(published_at, created_at) 排，各处的查询自己写。
+-- 写成取第一条有发布时间的 post，不写 min()：sqlc 会把 min() 的结果当成不会为空，
+-- 生成出来的类型扫不了 NULL，而且不报错。NULLS LAST 正好走索引的顺序。
+CREATE VIEW visible_script_unit AS
+SELECT u.id, u.script_creator_id, u.media_id, u.created_at,
+       (SELECT p.published_at
+          FROM post p
+         WHERE p.script_unit_id = u.id
+         ORDER BY p.published_at NULLS LAST, p.id
+         LIMIT 1) AS published_at
+FROM script_unit u
+JOIN visible_media m ON m.id = u.media_id
+JOIN script_creator sc ON sc.id = u.script_creator_id
+WHERE NOT u.hidden AND NOT sc.hidden;
+
 -- +goose Down
+DROP VIEW visible_script_unit;
+DROP VIEW visible_media;
 DROP TABLE script_creator_platform;
 DROP TABLE media_creator_platform;
 DROP TABLE script_creator_alias;

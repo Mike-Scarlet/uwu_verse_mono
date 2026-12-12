@@ -8,10 +8,10 @@
 - 前端不写业务接口：数据只走从 OpenAPI 生成的类型化客户端（D2），业务逻辑全在 Go。
 - 登录态归 Go：会话 cookie 由 Go 签发（HttpOnly），前端只转发，每个接口由 Go 自己校验。
 - SSR 输出里不得出现个人数据：个人状态只从浏览器侧补取，不在组件里直接 `useFetch('/me/...')` 再靠水合兜底。
-- 让 AI 自己验收：类型检查、lint、Playwright 测试跑绿才算完。爬虫侧是纯逻辑解析模块加 HTML fixture 的 pytest，不碰浏览器（见「爬虫条款」）。
-- 未上线，DDL 直改：表结构还没冻结，改表直接改 `backend/db/migrations/` 里的现有迁移文件，不追加新迁移；改完 `bash scripts/dev-db.sh` 清库重建验收。本机库停在旧版时 reset 的 Down 可能报错（旧库没有新 Down 要删的表），清 schema 重跑即可。上线有真实数据后改为只增不改。
+- 让 AI 自己验收：类型检查、lint、Playwright 测试跑绿才算完。后端是 `bash scripts/test-backend.sh`（lint、`go vet`、连真数据库的集成测试）；爬虫侧是纯逻辑解析模块加 HTML fixture 的 pytest，不碰浏览器（见「爬虫条款」）。
+- 未上线，DDL 直改：表结构还没冻结，改表直接改 `backend/db/migrations/` 里的现有迁移文件，不追加新迁移；改完先跑 `bash scripts/gen-db.sh` 重新生成数据库访问层，再 `bash scripts/dev-db.sh` 清库重建验收。本机库停在旧版时 reset 的 Down 可能报错（旧库没有新 Down 要删的表），清 schema 重跑即可。上线有真实数据后改为只增不改。
 - 配置三段式透传：配置文件里的 `${VAR}` 占位、`.env.example`、compose 的 `environment:` 三处一起改，漏第三处只会在生产上炸。
-- 生成的代码不手改：OpenAPI 生成的客户端和服务端骨架，以及以后的数据库访问层，都算生成物，lint 排除它们。lint 规则从 warn 起步，逐步收紧。
+- 生成的代码不手改：OpenAPI 生成的客户端和服务端骨架，以及 sqlc 生成的数据库访问层，都算生成物，lint 排除它们。lint 规则从 warn 起步，逐步收紧；Go 这边没有 warn 这一档，做法是先只开 golangci-lint 默认的一组规则（`backend/.golangci.yml`）。
 - 文本文件一律 LF，靠根目录的 `.gitattributes` 保证。两台机器检出要一致，不然 bash 脚本在 Windows 上跑不起来。
 
 ## 爬虫条款（crawler/）
@@ -39,6 +39,13 @@
   - 前端侧 `@hey-api/openapi-ts` 0.99.0，按它自己的要求钉精确版本。配置是 `frontend/openapi-ts.config.ts`，客户端打包在生成物里，运行时零依赖。要求 Node 22.18 以上。
   - `typescript` 6.0.3：TS 7 换成了原生编译器，不带 JS 版的编译器 API，生成器跑不起来。升 TS 7 之前先确认 hey-api 跟上了。
   - 前端的编译检查是 `npm run typecheck:generated`：tsc 跑 Nuxt 的 app 工程，不看 `.vue`。第 5 步装上 vue-tsc 后换成整站的类型检查。
+- 数据库访问层（第 4 步，2026-12-12 钉）：查询手写在 `backend/db/queries/`，sqlc v1.31.1 从查询和表结构生成 `backend/internal/db/`，钉在 `tools/go.mod`，配置是 `backend/sqlc.yaml`。改了表结构、查询或配置就跑 `bash scripts/gen-db.sh`，它重新生成，再编译检查一遍。
+  - sqlc 直接读 `backend/db/migrations/`：它认得 goose 的标记，只读 Up 那一段，不用另抄一份表结构。
+  - 类型覆盖的 `db_type` 写不带 schema 的名字（`timestamptz`）。写成 `pg_catalog.timestamptz` 对不上，而且不报错，生成的代码还是老样子。
+  - sqlc 推不出的表达式一律当成「不会为空」。视图里可空的列不能写 `min(…)::类型`：生成的类型扫不了 NULL，要到运行时才炸。写成取第一条的子查询，样子见 `visible_script_unit`。
+- Go 的 lint（第 4 步，2026-12-12 钉）：golangci-lint v2.16.0，钉在 `tools/go.mod`。它要在 `backend/` 里才认得这个 module；从 `tools/` 里跑会报类型检查的错误，却照样写 `0 issues`。所以 `scripts/test-backend.sh` 先把它编到临时位置，再到 `backend/` 里跑，不要直接 `go tool golangci-lint`。
+- 后端的测试（第 4 步，2026-12-12 钉）：一条命令 `bash scripts/test-backend.sh`，lint、`go vet`、集成测试。集成测试连本机 compose 的容器，但在里面另开一个 `uwuverse_test` 库，每次从迁移和样例数据重建，不碰开发库。灌库用的是 goose 的库版 v3.30.2（和命令行同一个版本，只在测试里用）。测试库的地址从 `DATABASE_URL` 推出来，没设或不是本机就报错，不跳过。一次 `go test` 里只能有一个包用它，读接口的测试都放在 `backend/internal/httpapi`。
+- 后端本机跑法（第 4 步）：它不读 `.env`，要 `DATABASE_URL` 和 `IMAGE_BASE_URL` 两个环境变量，后者缺了起不来。在仓库根目录 `set -a; source <(tr -d '\r' < .env); set +a`，再 `cd backend && go run .`，监听 8080。
 - PostgreSQL：`postgres:16-alpine`（根目录 docker-compose.yml），本机端口 5434（5432/5433 被占）。
 - 图床服务（imghost/，2026-12-12 钉）：单独一个 Go module，`go 1.26.0`。modernc.org/sqlite v1.64.0（不带 cgo；pragma 走 DSN 的 `_pragma` 参数——v1.64 实测赋值型 PRAGMA 有的不返回行，`QueryRow().Scan()` 会撞 ErrNoRows）＋ golang.org/x/image v0.49.0（WebP 只有解码，无编码器）。本机跑法 `cd imghost && go run .`（仓库根没有 go.mod，`go run ./imghost` 起不来），`IMGHOST_TOKEN` 必填、其余有默认值，数据在 `imghost/data/`（已 gitignore）。测试 `cd imghost && go test ./...`；上传接口的验收用例都在里面，webp fixture 已进库，跑测试不用装 Pillow。
 - Python（crawler/，2026-12-11 钉）：3.12.10（pyenv-win）。依赖 `pip install -r crawler/requirements.txt`（playwright==1.62.0、patchright==1.62.3、beautifulsoup4、lxml、pytest、Pillow==11.0.0——最后这个 2026-12-12 随封面成品 WebP 转换钉）；自有库不在 pypi，两台机器各自 `pip install -e <本机 python_general_lib 路径>`。浏览器走系统安装的 Chrome（`channel: chrome`），不用 playwright 自带下载。测试：`cd crawler && python -m pytest uwu_crawler/tests -q`。

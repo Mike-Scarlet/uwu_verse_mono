@@ -1,0 +1,22 @@
+# Go 的 lint 配置（AGENTS.md：lint 规则从 warn 起步，逐步收紧；生成的代码不手改，lint 排除它们）。
+# 跑法在 scripts/test-backend.sh 里。golangci-lint 钉在 tools/go.mod。
+version: "2"
+
+linters:
+  # 先只开默认这一组：errcheck、govet、ineffassign、staticcheck、unused。规则收紧从这里加
+  default: standard
+  exclusions:
+    # 生成物：契约生成的服务端骨架，和 sqlc 生成的数据库访问层。
+    # 文件头自带 "Code generated ... DO NOT EDIT."，generated: lax 会按这一行认
+    generated: lax
+    paths:
+      - internal/httpapi/gen
+      - internal/db
+
+formatters:
+  enable:
+    - gofmt
+  exclusions:
+    paths:
+      - internal/httpapi/gen
+      - internal/db

@@ -1,0 +1,41 @@
+-- 媒体卡片和媒体块（MediaCard、MediaBlock）。都从 visible_media 取，隐藏的媒体和
+-- 名下创作者隐藏了的媒体不在视图里（D30）。
+
+-- name: GetMedia :one
+SELECT id, media_creator_id, title, media_type, thumbnail_key, created_at
+FROM visible_media
+WHERE id = $1;
+
+-- name: ListMedia :many
+-- 按一批 id 取，给脚本单元列表拼媒体卡片用
+SELECT id, media_creator_id, title, media_type, thumbnail_key, created_at
+FROM visible_media
+WHERE id = ANY($1::bigint[]);
+
+-- name: CountMediaCreatorMedia :one
+SELECT count(*)
+FROM visible_media
+WHERE media_creator_id = $1;
+
+-- name: ListMediaCreatorMedia :many
+-- 按收录时间倒序，同一时间 id 大的在前
+SELECT id, media_creator_id, title, media_type, thumbnail_key, created_at
+FROM visible_media
+WHERE media_creator_id = $1
+ORDER BY created_at DESC, id DESC
+LIMIT $2 OFFSET $3;
+
+-- name: ListMediaTags :many
+-- 按 tag 的 id 升序
+SELECT mt.media_id, t.id AS tag_id, t.name
+FROM media_tag mt
+JOIN tag t ON t.id = mt.tag_id
+WHERE mt.media_id = ANY($1::bigint[])
+ORDER BY mt.tag_id;
+
+-- name: ListMediaDownloads :many
+-- 按平台名、地址升序。affiliate_url 是回填来的，没回填就是 NULL（D57）
+SELECT media_id, platform, url, affiliate_url
+FROM media_download
+WHERE media_id = ANY($1::bigint[])
+ORDER BY platform, url;

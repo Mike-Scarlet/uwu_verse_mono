@@ -1,0 +1,32 @@
+# sqlc 的配置（第 4 步）。sqlc 钉在上一级的 tools/go.mod，入口是 scripts/gen-db.sh：
+#   cd tools && go tool sqlc -f ../backend/sqlc.yaml generate
+# 表结构直接读迁移文件：sqlc 认得 goose 的标记，只读 Up 那一段。改了表或查询就重新生成，
+# 生成物在 internal/db/，不手改（AGENTS.md）。
+version: "2"
+sql:
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries
+    gen:
+      go:
+        package: db
+        out: internal/db
+        sql_package: pgx/v5 # 驱动沿用第 1 步的 pgx
+        emit_interface: true # 业务层只认 Querier 接口
+        emit_empty_slices: true
+        emit_pointers_for_null_types: true # 可空的列生成指针，和契约生成的类型对得上
+        emit_exact_table_names: true # 结构体名就是表名：Media、VisibleMedia，不单数化
+overrides:
+  go:
+    # 时间一律用 time.Time，可空的是指针；sqlc 默认给的 pgtype.Timestamptz 要多转一道。
+    # db_type 要写不带 schema 的名字（timestamptz）：写成 pg_catalog.timestamptz 对不上，
+    # 而且不报错。type 里只写类型名，指针另用 pointer 说明。
+    overrides:
+      - db_type: "timestamptz"
+        go_type: "time.Time"
+      - db_type: "timestamptz"
+        nullable: true
+        go_type:
+          import: "time"
+          type: "Time"
+          pointer: true
