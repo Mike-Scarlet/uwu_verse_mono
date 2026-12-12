@@ -14,11 +14,15 @@ from uwu_crawler.sites.fantia.store import FantiaPostStore, Stat
 from uwu_crawler.storage.models import FantiaPostItem
 from config import CRAWLER_DB_PATH
 
-# 批量 parse（编排层）：stat 2 parsed / 1 fetched / -2 parse_failed 队列逐帖
-# 离线解析回 stat 2。纯本地零网络（HTML 已落盘），不触批量纪律，幂等可重跑——
-# 改了解析方案（含创作者钩子）重跑本脚本即整体重出；--include-resolved 连
-# stat 3 的行一起重出（重置回 2，medias_json 由 resolve 重建，之后重跑 resolve）。
+# 批量 parse（编排层）：stat 2 parsed / 1 fetched / -2 parse_failed / 6 deferred
+# 队列逐帖离线解析回 stat 2（deferred 也入队：改了解析字段后挂起帖的 parsed_json
+# 也要重出，resolve 重跑会重新收编/挂起）。纯本地零网络（HTML 已落盘），不触批量
+# 纪律，幂等可重跑——改了解析方案（含创作者钩子）重跑本脚本即整体重出；
+# --include-resolved 连 stat 3 的行一起重出（重置回 2，medias_json 由 resolve
+# 重建，之后重跑 resolve）。
+# 清单外脚本种类（script_kind_unknown）在这里打印上报站长，不造短码（拍板原话）。
 #   python scripts/parse_fanclub_posts.py
+#   python scripts/parse_fanclub_posts.py --include-resolved   # 重出后需重跑 resolve
 
 
 def main():
@@ -27,12 +31,13 @@ def main():
                       help="连 stat 3 resolved 的行一起重解析（重置回 2，resolve 需重跑）")
   args = parser.parse_args()
 
-  stats = [int(Stat.PARSED), int(Stat.FETCHED), int(Stat.PARSE_FAILED)]
+  stats = [int(Stat.PARSED), int(Stat.FETCHED), int(Stat.PARSE_FAILED),
+           int(Stat.DEFERRED)]
   if args.include_resolved:
     stats.append(int(Stat.RESOLVED))
   marks = ",".join("?" for _ in stats)
 
-  ok = fail = skipped = 0
+  ok = fail = skipped = unknown_posts = 0
   with FantiaPostStore(CRAWLER_DB_PATH) as store:
     queue = store.db.QueryRecords(FantiaPostItem, where=f"stat in ({marks})", params=tuple(stats))
     print(f"[parse-all] 待解析 {len(queue)} 帖（纯离线零网络）")
@@ -49,13 +54,18 @@ def main():
         FantiaDef.save_parsed_json(post.post_id, parsed)
         store.save_parsed(post.post_id, parsed)
         ok += 1
+        if parsed.get("script_kind_unknown"):
+          unknown_posts += 1
+          print(f"[parse-all] {post.post_id} 清单外脚本种类："
+                f"{parsed['script_kind_unknown']}（已记录未造码，报站长）")
       except Exception as e:
         store.mark_parse_failed(post.post_id)
         fail += 1
         print(f"[parse-all] {post.post_id} FAIL -> -2 ({type(e).__name__}: {e})")
 
-  print(f"[parse-all] 完事：ok {ok} / 失败 {fail} / 缺 HTML 跳过 {skipped}"
-        f"（失败帖修好解析后重跑本脚本自动补）")
+  print(f"[parse-all] 完事：ok {ok} / 失败 {fail} / 缺 HTML 跳过 {skipped} / "
+        f"清单外上报 {unknown_posts} 帖"
+        f"（失败帖修好解析后重跑本脚本自动补；--include-resolved 重出过就接着重跑 resolve）")
 
 
 main()

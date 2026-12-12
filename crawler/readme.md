@@ -2,7 +2,8 @@
 
 爬虫单开任务（D47-D50）。从 Fantia 等平台抓 funscript 创作者的 post，解析成结构化
 JSON，为后续写侧（提交 Go 后端）的设计提供底稿。骨架沿用 ScrapeAll 的模式：
-每站一个 adapter、四段流水线、sqlite 状态机、持久 profile 登录态。
+每站一个 adapter、五段流水线（collect → fetch → parse → resolve → submit，D49）、
+sqlite 状态机、持久 profile 登录态。
 
 ## 目录
 
@@ -14,7 +15,8 @@ scripts/            入口脚本
   fetch_post.py     抓单个 post：整页 HTML 落盘 + 状态库登记
   fetch_fanclub_posts.py  批量 fetch discovered 队列（dry-run 默认，--execute）
   parse_post.py     离线解析：HTML -> 结构化 JSON
-  parse_fanclub_posts.py  批量离线解析（零网络，不触批量纪律）
+  parse_fanclub_posts.py  批量离线解析（零网络，不触批量纪律；--include-resolved
+                          重出 stat 3，之后需重跑 resolve 收口）
   resolve_post.py   媒体识别：正文商店链接 -> 开商店页取权威数据（D53）
   publish_covers.py 封面成品发布：WebP 转换 + 直传图床 + key 回填（D54，dry-run 默认）
 uwu_crawler/        核心包
@@ -49,6 +51,9 @@ python scripts/login_fantia.py
 python scripts/fetch_post.py --id 4363318
 
 # 离线解析（纯本地零网络）-> data/fantia/parsed/{id}.json
+# 含帖级判定（2026-12-12 拍板）：content_sections 节级档位 + access 三档
+# （free/paid/mixed，展示口径归后端）+ script_kinds 短码（L0/PST/CYC，清单外
+# 进 script_kind_unknown 上报不造码）+ is_script_post（非脚本帖不提交）
 python scripts/parse_post.py --id 4363318
 
 # 媒体识别（D53）：正文商店链接 -> 商店页取 Product 结构化数据 -> medias 表；

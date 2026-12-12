@@ -29,8 +29,12 @@ pytest 20 个全绿。决策见 D47-D50、D53。
   批量编排备好：fetch_fanclub_posts.py（dry-run 默认）+ parse_fanclub_posts.py
   （纯离线）
 - **fanclub 全量抓解析完（2026-12-12）**：162 帖 fetch 162/162、parse 全量离线重出
-  零失败。形态：159 帖单节正文（无档位分节）、3 帖空正文（合法，非付费墙）、
-  5 帖多作品合集帖（最多一帖 11 作品，resolve 多候选真样本）。502 条正文链接
+  零失败。形态：159 帖可见文本节只有一个（页面本就按档位分节，内容节目录每帖
+  1-5 节——2026-12-12 勘察修正，早期「无档位分节」的说法是只见到了可见文本节）、
+  3 帖空正文（合法，非付费墙）、5 帖多作品帖（最多一帖 11 作品。2026-12-12 读
+  正文确认：4 帖投票/征集（征集列表/投票结果公示×2/投票页本体）、1 帖真脚本
+  合集帖 1489161；**8 个作品只出现在投票/征集帖里**——submit 按「非脚本帖不
+  提交」挡住，media 行不回滚）。502 条正文链接
   域名普查：d***e.com 87（75 独立作品）/ fantia 商品 174（78 独立 product）/
   FANBOX 67 / 噪声（forms/UwU/SNS/帖内贴图）其余
 - 创作者钩子 287291 落地：ミラ发帖模板化，钩子把 body_links 分桶进
@@ -60,6 +64,22 @@ pytest 20 个全绿。决策见 D47-D50、D53。
   q=90 收敛、max 111 KiB / 560x420，GET 抽查可取回且无元数据；幂等复跑
   70/70 跳过、零上传请求。pytest 45 全绿（+13：转换/收敛/异常分支/multipart/
   上传错误分流）。Pillow==11.0.0 钉进 requirements 与根 AGENTS.md
+- **帖级判定与脚本种类落地（2026-12-12，站长拍板：三档/短码/非脚本帖不提交）**：
+  parse 新增四个字段——content_sections（内容节目录的节级档位：公開 / 0円档 /
+  N円档 + locked；标签恒可见，判定不依赖登录态能看多深）、access 三档（free
+  纯免费 52 / paid 纯付费 1 / mixed 免费加付费 84 / None 无内容节 25，爬虫只交
+  数据，展示口径归后端）、script_kinds 短码清单（只从 L0/CYC/PST 选：tag 映射
+  为主 funscript->L0 / A10ピストンSA->PST / A10サイクロンSA->CYC，不打 tag 的
+  创作者走附件名兜底——裸 .funscript -> L0、{设备}_{作品}.csv 按设备映射、认不
+  出的交空；播放器公告帖不走兜底，正文里的 funscript 字样是功能说明）、
+  script_kind_unknown（清单外设备词 / 震动轴 vib/v0 token：上报不造码，批量
+  parse 结尾打印；全量 162 帖实测 0 命中——UFO/V0 等词只出现在播放器更新公告
+  正文里）+ is_script_post（=有短码，135 帖；投票/征集/公告 27 帖不算脚本帖）。
+  plans 字段注释写明是 fanclub 侧栏档位表、不能拿来判帖。pytest 53 全绿
+  （+8：三档分支/短码映射/清单外上报/播放器护栏）。162 帖 --include-resolved
+  离线重出（parse 队列补 stat 6 deferred，挂起帖的 parsed_json 也带上新字段）
+  + resolve 重跑收口，零网络，状态复原（70 resolved + 92 deferred）。顺手：
+  D51 误引五处纠成 D53，readme「四段流水线」/config 过时注释更新
 
 ## 下一步（顺序按依赖排）
 
@@ -67,7 +87,8 @@ pytest 20 个全绿。决策见 D47-D50、D53。
    Go——跟写侧设计一起定（架构文档 §12 挂起），之后补 stat submitted 流转。
    collect → fetch → parse → resolve 已全量贯通（2026-12-12），数据底稿齐了；
    封面成品已先行发布进图床（media.webp_key 已回填），契约里的 thumbnail_key
-   直接从它取（image-host.md §11 第 4 步的「上传接线」就绪，缺的只是 submit 本身）
+   直接从它取；帖级判定就绪（access 三档 / script_kinds 短码 / is_script_post
+   非脚本帖闸门，2026-12-12 拍板），submit 侧直接取用
 2. **媒体范围后续决策**：fantia 商品页ミラ已拍板跳过（仅限ミラ）；其他创作者出现
    fantia 商品 / FANZA / Getchu 等新形态时再议进不进 MEDIA_SHOPS（D53 旋钮）
 3. **索引帖正文专项**（可选）：2106102 类一覧表帖正文有 ~15 条目是纯文本（只 1 条

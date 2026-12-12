@@ -12,7 +12,7 @@ from bs4 import BeautifulSoup
 #     .post-date 两个 span（时间戳 YYYY-MM-DD HH:MM + 种类「更新」/「投稿」；
 #     实站第 1 页 20 卡全为「更新」。「更新」时间戳是增量信号，PLAN fanclub collect）
 #   - .post-text 是正文截断预览，stat 0 不收（详情页 parse 有全量）
-#   - .icon-r18 是站点自己的角标且恒带 hidden，不收——站内不做 R18 评级（D51/D53）
+#   - .icon-r18 是站点自己的角标且恒带 hidden，不收——站内不做 R18 评级（D53）
 #   - 分页：a[rel=next] 的 href 给下一页；分页条 a.page-link 里最大 page=N 是
 #     总页数线索（估算总量用，翻页终止以 rel=next 为准）
 # 真实列表页 HTML 不进库（卡片标题可能含成人作品名），fixture 合成。

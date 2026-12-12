@@ -2,7 +2,7 @@
 import os
 
 # 运行配置：机器/用户级旋钮。站点常量与落盘路径在各站 consts.py（仿 ScrapeAll 分工）。
-# 当前 MVP：单帖 fetch/parse，无代理、无批量编排。
+# 当前覆盖 collect/fetch/parse/resolve 四段；批量编排见 scripts/，代理旋钮在上面。
 
 _project_root = os.path.dirname(os.path.abspath(__file__))
 

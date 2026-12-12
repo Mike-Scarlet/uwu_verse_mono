@@ -37,7 +37,7 @@ class MediaItem:
   """媒体识别结果，跨站共享：media_key = "{platform}:{code}"（如 dlsite:RJ01680022）
 
   标题取商店页的权威数据（schema.org Product 结构化数据），不用创作者加工的
-  标题（2026-12-12 定，D51）。stat 生命周期见下方 stat 字段 docstring
+  标题（2026-12-12 定，D53）。stat 生命周期见下方 stat 字段 docstring
   （0/1/2/3/-1/-2）。
   """
   media_key: str = Field(primary_key=True)
