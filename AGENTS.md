@@ -18,10 +18,13 @@
 
 - 技术栈与骨架：Python 3.12 + Playwright（D47），沿用 ScrapeAll 的模式——每站一个 adapter（`crawler/uwu_crawler/sites/<site>/`）、五段流水线 collect → fetch → parse → resolve → submit（D49）、sqlite 状态机。
 - 网络取回全走浏览器页，不走裸 API 端点（D48）：站点内部接口形状随时会变，SSR 页面本身就是数据源。
+- 出口 IP 是抓取变量：商店页对被限 IP 只给占位图/降级内容（2026-12-12 dlsite 实证：同页换 IP 后 Product 图片数组从无到有）。抓取结果异常（图片缺失、内容变少）先换出口 IP 再排查代码；config 里各站留了 `*_PROXY_SERVER` 旋钮。批量采集前固化稳定出口，中途换 IP 会造成同站数据不一致。
+- 风控迹象（验证码、挑战页、内容突然降级、403/429 变多）停下来报告站长，不硬闯、不加大重试频率；重试走状态机的可重试态（如 media -2 只补图），不重复开页面。
 - 批量操作（collect 翻页、多帖 fetch、探活）先报数量、经站长同意才跑；单链接验证例外。跑量脚本默认 dry-run，`--execute` 才真跑。
 - 并发默认 1 串行，逐帖温和间隔。
 - 登录态是硬需求：每站独立持久 profile（`crawler/browser_session_*/`），人工登录一次长期复用，未登录自动弹窗等人工、轮询登录态自动续（D50）。这些目录和 `crawler/data/` 永不进 git。
 - 解析是纯逻辑模块 + HTML fixture 单测（pytest，从 `crawler/` 目录跑）；fixture 用全年齢帖，R18 页面的 HTML 只落 `data/` 不进库。
+- 对话与 commit message 不复述敏感原文：成人作品标题/正文片段用占位（如 ⟨作品名⟩），域名打码（如 d***e.com）。仓库代码与 `data/` 不受此限——代码里的域名是功能需要；R18 页面 HTML 只落 `data/`，fixture 用全年齢帖。
 - adapter 是单链接契约（一个 URL 进、可中断可重跑），幂等靠状态机；批量遍历属于编排层，动手前回到上面那条批量纪律。
 
 ## 本步钉死的版本
