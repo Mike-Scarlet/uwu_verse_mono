@@ -16,7 +16,7 @@
 
 ## 爬虫条款（crawler/）
 
-- 技术栈与骨架：Python 3.12 + Playwright（D47），沿用 ScrapeAll 的模式——每站一个 adapter（`crawler/uwu_crawler/sites/<site>/`）、四段流水线 collect → fetch → parse → submit（D49）、sqlite 状态机。
+- 技术栈与骨架：Python 3.12 + Playwright（D47），沿用 ScrapeAll 的模式——每站一个 adapter（`crawler/uwu_crawler/sites/<site>/`）、五段流水线 collect → fetch → parse → resolve → submit（D49）、sqlite 状态机。
 - 网络取回全走浏览器页，不走裸 API 端点（D48）：站点内部接口形状随时会变，SSR 页面本身就是数据源。
 - 批量操作（collect 翻页、多帖 fetch、探活）先报数量、经站长同意才跑；单链接验证例外。跑量脚本默认 dry-run，`--execute` 才真跑。
 - 并发默认 1 串行，逐帖温和间隔。
@@ -27,10 +27,15 @@
 ## 本步钉死的版本
 
 - 两台机器轮流开发，环境会漂移：一台 Windows，一台 Ubuntu 22.04。下面记的是两台各自的实测值（2026-12-10），前一个 Ubuntu，后一个 Windows。换机器先把本机状态补齐：`cp .env.example .env`、`npm ci`、`bash scripts/dev-db.sh`。
-- Go：go1.26.5 / go1.26.2，`go.mod` 只写 `go 1.26`。生成类工具（oapi-codegen、sqlc）到用的那一步钉进 `tools/go.mod`。
+- Go：go1.26.5 / go1.26.2，`go.mod` 写 `go 1.26.0`（2026-12-12 改，原先是 `go 1.26`）：oapi-codegen v2.9.0 和它配套的 runtime 自己声明的是 `go 1.26.0`，主模块写得比它低会被 `go get` 顶上去，改不回去。生成类工具到用的那一步钉进 `tools/go.mod`，用 Go 的 `tool` 指令登记，`go mod tidy` 才不会把它清掉。
 - goose v3.30.2：`go install github.com/pressly/goose/v3/cmd/goose@v3.30.2`，装在 `GOPATH/bin`，Windows 上那个目录不一定在 PATH 里。迁移在 `backend/db/migrations/`，本机跑 `goose -dir backend/db/migrations postgres "$DATABASE_URL" up`。
 - 样例数据不是迁移，在 `backend/db/seed/`。从空库到有数据是一条命令，两台机器用法相同：`bash scripts/dev-db.sh`，它会清库重建。
 - Node：v24.18.0 / v24.17.0，npm 11.16.0 / 11.13.0，不引入 pnpm。Nuxt `^4.0.0`。
+- 契约生成（第 3 步，2026-12-12 钉）：契约在 `openapi/openapi.yaml`，改完跑 `bash scripts/gen-api.sh`，它两边一起重新生成、再各编译一遍。生成物不手改：Go 的在 `backend/internal/httpapi/gen/api.go`，前端的在 `frontend/app/generated/api/`。
+  - Go 侧 oapi-codegen v2.9.0，钉在 `tools/go.mod`，配置是 `tools/oapi-codegen.yaml`。backend 为此依赖 oapi-codegen/runtime v1.10.0 和 kin-openapi v0.153.0。
+  - 前端侧 `@hey-api/openapi-ts` 0.99.0，按它自己的要求钉精确版本。配置是 `frontend/openapi-ts.config.ts`，客户端打包在生成物里，运行时零依赖。要求 Node 22.18 以上。
+  - `typescript` 6.0.3：TS 7 换成了原生编译器，不带 JS 版的编译器 API，生成器跑不起来。升 TS 7 之前先确认 hey-api 跟上了。
+  - 前端的编译检查是 `npm run typecheck:generated`：tsc 跑 Nuxt 的 app 工程，不看 `.vue`。第 5 步装上 vue-tsc 后换成整站的类型检查。
 - PostgreSQL：`postgres:16-alpine`（根目录 docker-compose.yml），本机端口 5434（5432/5433 被占）。
 - Python（crawler/，2026-12-11 钉）：3.12.10（pyenv-win）。依赖 `pip install -r crawler/requirements.txt`（playwright==1.62.0、patchright==1.62.3、beautifulsoup4、lxml、pytest）；自有库不在 pypi，两台机器各自 `pip install -e <本机 python_general_lib 路径>`。浏览器走系统安装的 Chrome（`channel: chrome`），不用 playwright 自带下载。测试：`cd crawler && python -m pytest uwu_crawler/tests -q`。
 - 每一步开工时先钉死这一步用到的工具和版本，更新这一节。

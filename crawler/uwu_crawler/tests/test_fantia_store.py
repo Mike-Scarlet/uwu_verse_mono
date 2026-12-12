@@ -27,7 +27,6 @@ def test_fetch_then_parse_flow(tmp_path):
     assert row.stat == int(Stat.PARSED)
     assert row.title == "UwU Player v0.6.3 アップデート"
     assert row.fanclub_id == 287291
-    assert row.is_r18 == 0
     assert row.posted_at.startswith("2026-12-07")
 
 
@@ -57,6 +56,24 @@ def test_failure_marks(tmp_path):
 
     store.mark_out_of_scope(2)
     assert store.get_post(2).stat == int(Stat.OUT_OF_SCOPE)
+
+
+def test_resolve_flow(tmp_path):
+  """resolve：登记 medias_json -> stat RESOLVED；零媒体 -> DEFERRED（D10 的 todo）"""
+  import json
+  with _store(tmp_path) as store:
+    store.upsert_post(1, "https://fantia.jp/posts/1")
+    store.save_parsed(1, {"title": "t", "fanclub_id": 287291})
+    store.mark_resolved(1, ["dlsite:RJ01680022"])
+    row = store.get_post(1)
+    assert row.stat == int(Stat.RESOLVED)
+    assert json.loads(row.medias_json) == ["dlsite:RJ01680022"]
+
+    # 零媒体帖
+    store.upsert_post(2, "https://fantia.jp/posts/2")
+    store.save_parsed(2, {"title": "公告", "fanclub_id": 287291})
+    store.mark_deferred(2)
+    assert store.get_post(2).stat == int(Stat.DEFERRED)
 
 
 def test_pending_parse_queue(tmp_path):

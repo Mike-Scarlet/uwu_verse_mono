@@ -16,3 +16,9 @@ DEFAULT_FANCLUB_ID = 287291
 # 状态库与运行数据根（data/ 整体 gitignore）
 DATA_ROOT = os.path.join(_project_root, "data")
 FANTIA_DB_PATH = os.path.join(DATA_ROOT, "fantia.db")
+
+# 媒体商店：body_links 里命中这些域名的链接才算媒体候选（resolve 阶段用）。
+# 平台 -> 域名列表；新商店（FANZA / Steam 等）在这里加一行 + sites/ 下建 adapter
+MEDIA_SHOPS = {
+    "dlsite": ["dlsite.com"],
+}

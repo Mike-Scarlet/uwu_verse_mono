@@ -7,19 +7,21 @@ JSON，为后续写侧（提交 Go 后端）的设计提供底稿。骨架沿用
 ## 目录
 
 ```
-config.py           运行配置：代理、默认 fanclub、data 根
+config.py           运行配置：代理、默认 fanclub、data 根、媒体商店域名表
 scripts/            入口脚本
   login_fantia.py   人工登录一次写持久 profile（未登录自动弹窗、轮询自动续）
   fetch_post.py     抓单个 post：整页 HTML 落盘 + 状态库登记
   parse_post.py     离线解析：HTML -> 结构化 JSON
+  resolve_post.py   媒体识别：正文商店链接 -> 开商店页取权威数据（D53）
 uwu_crawler/        核心包
   browser/          Playwright 会话（系统 Chrome + 持久 profile）与登录壳
-  storage/          sqlite 模型（stat 状态机语义见 models.py docstring）
+  storage/          sqlite 模型与 store（post/media 两张状态表，语义见 docstring）
   sites/fantia/     fantia adapter：consts / fetch / parse / store / login / creators
+  sites/dlsite/     dlsite adapter：consts / fetch / parse（Product JSON-LD 打底）
   tests/            pytest（纯逻辑解析 + fixture，不碰浏览器）
 playground/         探查脚本（下划线前缀，使命完成就删）
 data/               运行数据（gitignore）：HTML、解析 JSON、fantia.db
-browser_session_fantia/  fantia 登录态 profile（gitignore）
+browser_session_*/  各站登录态 profile（gitignore）
 ```
 
 ## 运行
@@ -41,6 +43,10 @@ python scripts/fetch_post.py --id 4363318
 
 # 离线解析（纯本地零网络）-> data/fantia/parsed/{id}.json
 python scripts/parse_post.py --id 4363318
+
+# 媒体识别（D53）：正文商店链接 -> 开商店页取 Product 结构化数据 -> medias 表；
+# 零媒体的帖进 stat 6 deferred（= D10 的 todo）
+python scripts/resolve_post.py --id 4346870
 
 # 单测（纯逻辑 + fixture，不碰浏览器）
 python -m pytest uwu_crawler/tests -q

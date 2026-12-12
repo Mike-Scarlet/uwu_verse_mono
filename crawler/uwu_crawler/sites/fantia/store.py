@@ -13,13 +13,16 @@ from uwu_crawler.storage.models import FantiaPostItem, ScrapeMeta
 
 
 class Stat(IntEnum):
-  """post 处理状态机；重抓（重跑 fetch）即视为更新，重置回 FETCHED 重走 parse"""
+  """post 处理状态机；重抓（重跑 fetch）即视为更新，重置回 FETCHED 重走全程。
+  语义详见 storage/models.py 的 FantiaPostItem docstring（2026-12-12 重排：
+  插入 resolved=3，媒体识别完成；deferred 从 5 挪到 6）"""
   DISCOVERED = 0    # collect 刚发现，仅列表 meta（MVP 无 collect，暂不产生）
   FETCHED = 1       # post 页已抓取保存
   PARSED = 2        # 已解析（parsed JSON 已落盘、行字段已回填）
-  SUBMITTED = 3     # 解析结果已交 Go 后端（写侧契约定了才启用；终态）
-  OUT_OF_SCOPE = 4  # 工况外（404 删帖等；终态）
-  DEFERRED = 5      # 解析跑过但识别不出媒体（= D10 的 todo）：挂起非失败，
+  RESOLVED = 3      # 媒体识别完成（medias_json 已登记；零媒体的进 DEFERRED）
+  SUBMITTED = 4     # 解析结果已交 Go 后端（写侧契约定了才启用；终态）
+  OUT_OF_SCOPE = 5  # 工况外（404 删帖等；终态）
+  DEFERRED = 6      # resolve 没识别出媒体（= D10 的 todo）：挂起非失败，
                     # 规则补全后重跑收编
   FETCH_FAILED = -1
   PARSE_FAILED = -2
@@ -39,11 +42,11 @@ class FantiaPostStore:
   def __exit__(self, exc_type, exc, tb):
     self.close()
 
-  # ---- fetch / parse 各阶段的取队与状态流转 ----
+  # ---- fetch / parse / resolve 各阶段的取队与状态流转 ----
 
   def upsert_post(self, post_id: int, url: str, now: Optional[float] = None):
-    """fetch 入口：新行插入 stat=FETCHED；已存在行（含 PARSED/DEFERRED）重置回
-    FETCHED 重走 parse（重抓即视为更新，幂等可重跑）"""
+    """fetch 入口：新行插入 stat=FETCHED；已存在行（含 PARSED/RESOLVED/DEFERRED）
+    重置回 FETCHED 重走 parse/resolve（重抓即视为更新，幂等可重跑）"""
     if now is None:
       now = time.time()
     if self.get_post(post_id) is None:
@@ -62,7 +65,7 @@ class FantiaPostStore:
 
   def pending_parse(self, include_deferred: bool = False) -> list[FantiaPostItem]:
     """待解析的 post（FETCHED，页面已存本地，可离线重试）；
-    include_deferred 连挂起帖（DEFERRED，规则补全后的重试跑）一起取"""
+    include_deferred 连挂起帖一起取"""
     stats = [int(Stat.FETCHED)] + ([int(Stat.DEFERRED)] if include_deferred else [])
     marks = ",".join("?" for _ in stats)
     return self.db.QueryRecords(FantiaPostItem, where=f"stat in ({marks})", params=tuple(stats))
@@ -74,11 +77,18 @@ class FantiaPostStore:
     item.posted_at = parsed.get("posted_at") or ""
     item.updated_at = parsed.get("updated_at") or ""
     item.fanclub_id = int(parsed.get("fanclub_id") or 0)
-    item.is_r18 = 1 if parsed.get("is_r18") else 0
     item.parsed_json = json.dumps(parsed, ensure_ascii=False)
     item.stat = stat
     self.db.RecordFieldChanged(item, ["title", "posted_at", "updated_at",
-                                      "fanclub_id", "is_r18", "parsed_json", "stat"])
+                                      "fanclub_id", "parsed_json", "stat"])
+    self.db.Commit()
+
+  def mark_resolved(self, post_id: int, media_keys: list[str]):
+    """resolve 完成：登记引用的 media_key 列表（json），媒体识别完成"""
+    item = FantiaPostItem(post_id=post_id)
+    item.medias_json = json.dumps(media_keys, ensure_ascii=False)
+    item.stat = int(Stat.RESOLVED)
+    self.db.RecordFieldChanged(item, ["medias_json", "stat"])
     self.db.Commit()
 
   def mark_fetch_failed(self, post_id: int):
@@ -94,7 +104,7 @@ class FantiaPostStore:
     self.db.Commit()
 
   def mark_deferred(self, post_id: int):
-    """识别不出媒体：挂起（= D10 的 todo，抓取侧管理），规则补全后重跑"""
+    """resolve 没识别出媒体：挂起（= D10 的 todo，抓取侧管理），规则补全后重跑"""
     item = FantiaPostItem(post_id=post_id)
     item.stat = int(Stat.DEFERRED)
     self.db.RecordFieldChanged(item, ["stat"])

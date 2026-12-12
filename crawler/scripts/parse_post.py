@@ -41,7 +41,7 @@ def main():
   print(f"  title   = {parsed.get('title')!r}")
   print(f"  times   = posted {parsed.get('posted_at')} / updated {parsed.get('updated_at')}")
   print(f"  creator = {parsed.get('creator_name')!r} (fanclub {parsed.get('fanclub_id')}, {parsed.get('fanclub_name')!r})")
-  print(f"  tags    = {parsed.get('tags')}  media_guess = {parsed.get('media_guess')}")
+  print(f"  tags    = {parsed.get('tags')}  body_links = {len(parsed.get('body_links') or [])}")
   print(f"  logged_in = {parsed.get('is_logged_in')}  body_chars = {len(parsed.get('body_text') or '')}")
 
 main()
