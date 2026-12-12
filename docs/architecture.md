@@ -269,7 +269,7 @@ PostgreSQL 里只存缩略图的图床地址。
   - 参数白名单在 `server/middleware/canonicalize.ts`，排在缓存之前（D27）。按页分：首页和两个创作者页认 `page`，媒体页认 `author`，脚本单元页不认参数。值不合法的（不是不带前导零的正整数）和白名单之外的一样 301 掉；第 1 页的规范地址不带 `page`，`?page=1` 也 301。
   - `?author=`（D15）：媒体页两种范围用同一份数据，范围在渲染时筛。这位作者在媒体上没有脚本时出 404，不留一页空的；4xx 不进页面缓存，随便编的 `?author=` 占不到缓存。
   - 首页的搜索框没有做，到第 6 步和搜索结果页一起加。本机直接跑生产构建时浏览器那一半的 `/api` 没人转发（反向代理到第 7 步才有），只有整页加载可用。
-  - 验收是一条命令 `bash scripts/test-frontend.sh`，端到端用例在 `frontend/e2e/`。D37 说的那条 ESLint 规则加了（`app/` 里出现 `/me` 开头的地址字面量直接报错）；CI 还没加。
+  - 验收是一条命令 `bash scripts/test-frontend.sh`，端到端用例在 `frontend/e2e/`。D37 说的那条 ESLint 规则加了（`app/` 里出现 `/me` 开头的地址字面量直接报错）；CI 还没加。本地起停是一对脚本 `scripts/dev-up.sh` / `dev-down.sh`（数据库容器不停）。
   - 图床方案（`docs/image-host.md` 11.6）的第 5 项一并做了：`backend/cmd/seedthumbs` 给样例数据的缩略图 key 造占位图，`dev-db.sh` 灌完数据后调它。
 
 ## 12. 待定事项

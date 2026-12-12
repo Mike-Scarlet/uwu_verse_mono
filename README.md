@@ -94,7 +94,7 @@ cp .env.example .env
 | 变量 | 谁读 | 本机填什么 |
 |---|---|---|
 | `POSTGRES_PASSWORD` | docker compose，起数据库容器 | 默认值 |
-| `DATABASE_URL` | 后端；`scripts/dev-db.sh`、`scripts/test-backend.sh`、`scripts/test-frontend.sh` | 默认值。密码要和 `POSTGRES_PASSWORD` 一致；三个脚本只认 `@127.0.0.1:` 或 `@localhost:` 的地址，别的直接停 |
+| `DATABASE_URL` | 后端；`scripts/dev-db.sh`、`scripts/dev-up.sh`、`scripts/test-backend.sh`、`scripts/test-frontend.sh` | 默认值。密码要和 `POSTGRES_PASSWORD` 一致；四个脚本只认 `@127.0.0.1:` 或 `@localhost:` 的地址，别的直接停 |
 | `IMAGE_BASE_URL` | 后端，拿来拼缩略图的完整地址（D31） | 图床的地址 `http://127.0.0.1:8090`，要和 `IMGHOST_ADDR` 对得上 |
 | `IMGHOST_TOKEN` | 图床服务的上传令牌；爬虫传封面时读的也是它；`dev-db.sh` 传样例数据的占位图时也是 | 随便填一个，只在本机用 |
 | `IMGHOST_ADDR` | 图床服务监听的地址 | 默认值 |
@@ -102,7 +102,7 @@ cp .env.example .env
 | `IMAGE_HOST_URL` | 爬虫，封面上传的目标；`dev-db.sh` 传占位图时读的也是它 | 默认值 |
 | `IMAGE_HOST_TOKEN` | 目前没有代码读它 | 留着不碍事。爬虫和 `dev-db.sh` 实际读的是上面那个 `IMGHOST_TOKEN` |
 
-只有四处读 `.env`：docker compose（自动读仓库根的那一份）、`scripts/dev-db.sh`、`scripts/test-backend.sh`、`scripts/test-frontend.sh`。后端、图床服务、爬虫都不读，启动前要先把 `.env` 导进当前终端，见「本机跑起来」。
+只有五处读 `.env`：docker compose（自动读仓库根的那一份）、`scripts/dev-db.sh`、`scripts/dev-up.sh`、`scripts/test-backend.sh`、`scripts/test-frontend.sh`。后端、图床服务、前端开发服务器、爬虫都不读，启动前要先把 `.env` 导进当前终端，见「本机跑起来」。
 
 ### 4. 起数据库，灌样例数据
 
@@ -150,13 +150,22 @@ bash scripts/test-frontend.sh
 
 ## 本机跑起来
 
-每个服务开一个终端。后端、图床服务、爬虫不读 `.env`，开终端先在仓库根目录导一遍：
+一把起、一把停：
+
+```bash
+bash scripts/dev-up.sh     # 数据库容器、图床、后端、前端开发服务器
+bash scripts/dev-down.sh   # 停后三个，数据库容器不停
+```
+
+它从当前源码编图床和后端再起，改完 Go 代码重跑一遍就是新的；已经在跑的服务不重复起，日志在 `.run/dev/`。数据库它只负责拉起来，灌样例数据还是上一节 `dev-db.sh` 的事（第一次配环境先跑那个）。
+
+想单个服务自己起（比如盯着一个的实时日志），照下面来。每个服务开一个终端。后端、图床服务、爬虫不读 `.env`，开终端先在仓库根目录导一遍：
 
 ```bash
 set -a; source <(tr -d '\r' < .env); set +a
 ```
 
-带着 `tr -d '\r'` 是防 `.env` 是 CRLF 行尾：有的编辑器会存成 CRLF，直接 `source` 会把 `\r` 带进值里。两个脚本读 `.env` 时也是这么处理的。
+带着 `tr -d '\r'` 是防 `.env` 是 CRLF 行尾：有的编辑器会存成 CRLF，直接 `source` 会把 `\r` 带进值里。脚本读 `.env` 时也是这么处理的。
 
 **后端**，监听 8080。接口都在 `/api/` 下面。
 
@@ -201,6 +210,7 @@ cd frontend && npm run dev
 | `frontend/node_modules/`、`frontend/.nuxt/`、`frontend/.output/` | 配环境第 5 步，`npm ci`；`.output/` 是 `npm run build` 的产物 |
 | `frontend/test-results/`、`frontend/playwright-report/` | 端到端测试跑出来的，失败时里面有现场的 trace，可以删 |
 | `imghost/data/` | 图床第一次启动时自己建。里面的图是爬虫传上去的，新机器上是空的 |
+| `.run/dev/` | `dev-up.sh` 起服务时的日志、pid 和编出来的二进制，可以删 |
 | `crawler/data/` | 爬虫跑出来的（抓到的页面、状态库、封面），新机器上从空的开始 |
 | `crawler/browser_session_*/` | 各站的登录态，要重新人工登录，见「爬虫的环境」 |
 
