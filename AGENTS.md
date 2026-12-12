@@ -29,11 +29,11 @@
 
 ## 本步钉死的版本
 
-- 两台机器轮流开发，环境会漂移：一台 Windows，一台 Ubuntu 22.04。下面记的是两台各自的实测值（2026-12-10），前一个 Ubuntu，后一个 Windows。换机器先把本机状态补齐：`cp .env.example .env`、`npm ci`、`bash scripts/dev-db.sh`。
+- 两台机器轮流开发，环境会漂移：一台 Windows，一台 Ubuntu 22.04。下面记的是两台各自的实测值（2026-12-10），前一个 Ubuntu，后一个 Windows。换机器、上新机器先照根目录 [README.md](README.md) 把环境配起来，这里只记版本。
 - Go：go1.26.5 / go1.26.2，`go.mod` 写 `go 1.26.0`（2026-12-12 改，原先是 `go 1.26`）：oapi-codegen v2.9.0 和它配套的 runtime 自己声明的是 `go 1.26.0`，主模块写得比它低会被 `go get` 顶上去，改不回去。生成类工具到用的那一步钉进 `tools/go.mod`，用 Go 的 `tool` 指令登记，`go mod tidy` 才不会把它清掉。
 - goose v3.30.2：`go install github.com/pressly/goose/v3/cmd/goose@v3.30.2`，装在 `GOPATH/bin`，Windows 上那个目录不一定在 PATH 里。迁移在 `backend/db/migrations/`，本机跑 `goose -dir backend/db/migrations postgres "$DATABASE_URL" up`。
 - 样例数据不是迁移，在 `backend/db/seed/`。从空库到有数据是一条命令，两台机器用法相同：`bash scripts/dev-db.sh`，它会清库重建。
-- Node：v24.18.0 / v24.17.0，npm 11.16.0 / 11.13.0，不引入 pnpm。Nuxt `^4.0.0`。
+- Node：v24.18.0 / v24.17.0，npm 11.16.0 / 11.13.0，不引入 pnpm。Nuxt `^4.0.0`，锁文件里是 4.7.1（2026-12-12 核）。它没有 `devProxy` 这个配置项了：顶层的和 `nitro.devProxy` 都不生效，顶层那个 Nuxt 启动时也不报错。开发期把 `/api` 转给后端，用的是 Vite 开发服务器的 `vite.server.proxy`（`frontend/nuxt.config.ts`）。`npm run typecheck:generated` 看不到 `nuxt.config.ts`，查它要跑 `npx tsc --noEmit -p .nuxt/tsconfig.node.json`。
 - 契约生成（第 3 步，2026-12-12 钉）：契约在 `openapi/openapi.yaml`，改完跑 `bash scripts/gen-api.sh`，它两边一起重新生成、再各编译一遍。生成物不手改：Go 的在 `backend/internal/httpapi/gen/api.go`，前端的在 `frontend/app/generated/api/`。
   - Go 侧 oapi-codegen v2.9.0，钉在 `tools/go.mod`，配置是 `tools/oapi-codegen.yaml`。backend 为此依赖 oapi-codegen/runtime v1.10.0 和 kin-openapi v0.153.0。
   - 前端侧 `@hey-api/openapi-ts` 0.99.0，按它自己的要求钉精确版本。配置是 `frontend/openapi-ts.config.ts`，客户端打包在生成物里，运行时零依赖。要求 Node 22.18 以上。
