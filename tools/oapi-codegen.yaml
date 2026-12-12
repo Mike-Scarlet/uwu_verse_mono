@@ -1,0 +1,11 @@
+# oapi-codegen 的配置（第 3 步）。从 tools/ 目录跑，入口是 scripts/gen-api.sh：
+#   go tool oapi-codegen --config oapi-codegen.yaml ../openapi/openapi.yaml
+package: gen
+generate:
+  models: true
+  std-http-server: true # 标准库 net/http 路由（D42）
+  strict-server: true # 每个接口一对 Request/Response 类型，响应的状态码和 schema 在编译期对上
+  embedded-spec: true # spec 嵌进二进制，第 4 步的请求校验和响应校验（D40）用它
+output: ../backend/internal/httpapi/gen/api.go
+output-options:
+  name-normalizer: ToCamelCaseWithInitialisms # ID、URL 按 Go 的惯用缩写

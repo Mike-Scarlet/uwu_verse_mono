@@ -1,7 +1,529 @@
-# 接口契约（D2）。第 3 步把 docs/architecture.md 第 9 节的公开接口写进来，
-# 前端类型化客户端和后端服务端骨架都从这份文件生成，它改完两边重新生成。
+# 接口契约（D2）。读侧的公开接口，照 docs/architecture.md 第 9 节写。
+# 前端类型化客户端和后端服务端骨架都从这份文件生成，改完跑 bash scripts/gen-api.sh 两边重新生成。
+# 接口以本文件为准：第 7、9 节只留概览，不跟着这里重复细节。
 openapi: 3.1.0
 info:
   title: uwuverse API
   version: 0.0.0
-paths: {}
+  description: |
+    uwuverse 读侧的公开接口。全是 GET，不需要登录。
+
+    这里是第 9 节里除搜索外的七条。`/search` 第 6 步加，tag 页和 `/me/**` 各自开工时再加。
+
+    通用的约定：
+
+    - 四种块（D14）：媒体卡片 MediaCard、媒体块 MediaBlock、脚本单元块 ScriptUnitBlock、创作者摘要
+      CreatorSummary。页面不单独造返回结构，列表接口也用这四种拼。
+    - 嵌套（D51）：媒体块里放脚本单元块，脚本单元块里放媒体卡片。媒体卡片里没有脚本单元，所以不会递归。
+    - 隐藏记录（D30）：隐藏的记录当作不存在，详情给 404，列表和嵌套里也不出现。一条记录会带出它关联的记录，
+      关联的记录隐藏了，这条也不返回：脚本单元带着媒体卡片和脚本创作者摘要，媒体带着媒体创作者摘要。
+    - 分页（D52）：页码从 1 起，每页条数由服务端定、随响应返回。排序固定，免得翻页会重（D16）。
+      翻出范围给 404，不是空列表。
+    - 路径带 `/api` 前缀（D28）：Go 就按带前缀的路径服务，开发代理和线上的反向代理都不改路径。
+    - 错误（D46）：code 是「HTTP 状态码 × 100 + 两位序号」，message 恒为英文，界面文案由前端按 code 映射。
+      用到的码：40001 参数不合法，40401 不存在，40402 页码超出范围，50001 服务端内部错误。
+servers:
+  - url: /
+    description: 同源的相对路径，代理不改路径
+
+paths:
+  /api/media_creators/{id}:
+    get:
+      tags: [media_creators]
+      operationId: getMediaCreator
+      summary: 媒体创作者摘要
+      description: 给媒体创作者页用。名下的媒体另走 listMediaCreatorMedia。
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 这位创作者
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/media_creators/{id}/media:
+    get:
+      tags: [media_creators]
+      operationId: listMediaCreatorMedia
+      summary: 媒体创作者名下的媒体
+      description: 给媒体创作者页铺媒体用，每条是一张媒体卡片。按媒体的收录时间倒序，同一时间 id 大的在前。
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: page
+          in: query
+          required: false
+          description: 页码，从 1 起，缺省是 1
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: 这一页媒体
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaCardPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/script_creators/{id}:
+    get:
+      tags: [script_creators]
+      operationId: getScriptCreator
+      summary: 脚本创作者摘要
+      description: 给脚本创作者页用。他写过脚本的媒体另走 listScriptCreatorMedia。
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 这位创作者
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/script_creators/{id}/media:
+    get:
+      tags: [script_creators]
+      operationId: listScriptCreatorMedia
+      summary: 脚本创作者写过脚本的媒体
+      description: >-
+        给脚本创作者页铺媒体用，一个媒体一张卡片。按脚本的发布时间倒序，最新的在前（D29）；
+        同一时间脚本单元 id 大的在前。
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: page
+          in: query
+          required: false
+          description: 页码，从 1 起，缺省是 1
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: 这一页媒体
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaCardPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/media/{id}:
+    get:
+      tags: [media]
+      operationId: getMedia
+      summary: 媒体块
+      description: >-
+        媒体自己的信息，加这个媒体上全部脚本单元。媒体页的两种范围共用这一份，`?author=` 的范围在渲染时筛
+        （D15）。脚本单元按脚本的发布时间倒序（D29），同一时间 id 大的在前。
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 这个媒体
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaBlock'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/script_units/{id}:
+    get:
+      tags: [script_units]
+      operationId: getScriptUnit
+      summary: 脚本单元块
+      description: 一个脚本单元块，带着媒体卡片和脚本创作者摘要。脚本单元页要下载方式的话，再调一次 getMedia。
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 这个脚本单元
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScriptUnitBlock'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/script_units:
+    get:
+      tags: [script_units]
+      operationId: listScriptUnits
+      summary: 全部脚本单元，最新的在前
+      description: 给首页用，每条带着所属的媒体卡片。按脚本的发布时间倒序，最新的在前（D29）；同一时间 id 大的在前。
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: 页码，从 1 起，缺省是 1
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: 这一页脚本单元
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScriptUnitPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: 记录的 id
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+
+  responses:
+    BadRequest:
+      description: 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: >-
+        不存在（40401）：没有这条记录，或者它是隐藏的（D30）。分页接口上，页码大于总页数也是 404（40402）；
+        列表本来是空的时候第 1 页照常返回，只是没有条目
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InternalServerError:
+      description: 服务端内部错误（50001）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    # ── 枚举 ────────────────────────────────────────────────────
+    MediaType:
+      type: string
+      enum: [video, audio]
+      description: 视频还是音频，是媒体自己的属性
+
+    ScriptKind:
+      type: string
+      enum: [L0, CYC, PST]
+      description: >-
+        脚本种类（D56）：站点定的一份清单，起步三种。L0 是 funscript，CYC 是 Vorze 旋转，PST 是 Vorze 活塞。
+        短码和播放器的轴短码是同一套。界面文字由前端按短码映射到翻译文件（D25）。新种类加在末尾
+
+    # ── 创作者摘要 ──────────────────────────────────────────────
+    # 两类创作者共用：表结构一样，谁也不认得谁（第 5 节）。靠所在的块区分是哪一类。
+    CreatorSummary:
+      type: object
+      description: 创作者摘要。两类创作者共用这一种，是哪一类看它出现在谁的块里。
+      required: [id, name, homepage_url, platforms]
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 创作者的 id
+        name:
+          type: string
+          description: 主名称。展示和排序都用它（D24）
+        homepage_url:
+          type: [string, 'null']
+          description: 对外主推的主页，没有就是 null
+        platforms:
+          type: array
+          description: 各平台的主页入口，按平台名升序。没抓到主页地址的平台不列（D33）
+          items:
+            $ref: '#/components/schemas/PlatformLink'
+
+    PlatformLink:
+      type: object
+      description: 创作者在一个平台上的主页
+      required: [platform, url]
+      properties:
+        platform:
+          type: string
+          description: 平台名，小写，比如 fantia、fanbox、patreon
+        url:
+          type: string
+          description: 平台主页地址
+
+    # ── 媒体卡片 ────────────────────────────────────────────────
+    MediaCard:
+      type: object
+      description: 媒体卡片：铺开 media 时用的那一块，缩略图加作品名称。里面没有脚本单元。
+      required: [id, title, media_type, thumbnail_url, created_at, tags, media_creator]
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 媒体的 id
+        title:
+          type: string
+          description: 作品名称，按原文展示（D25）
+        media_type:
+          allOf:
+            - $ref: '#/components/schemas/MediaType'
+          description: 视频还是音频
+        thumbnail_url:
+          type: [string, 'null']
+          description: 缩略图的完整地址。库里存的是图床 key，域名由 Go 拼上（D31）。缺缩略图就是 null
+        created_at:
+          type: string
+          format: date-time
+          description: 收录进站的时间（D29）
+        tags:
+          type: array
+          description: 挂在这个媒体上的 tag，按 tag 的 id 升序
+          items:
+            $ref: '#/components/schemas/Tag'
+        media_creator:
+          allOf:
+            - $ref: '#/components/schemas/CreatorSummary'
+          description: 名下的媒体创作者，链回媒体创作者页用
+
+    Tag:
+      type: object
+      description: 媒体上的一个 tag
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: tag 的 id。tag 页按 id 走，不按名字（D25）
+        name:
+          type: string
+          description: tag 名
+
+    # ── 媒体块 ──────────────────────────────────────────────────
+    MediaBlock:
+      type: object
+      description: >-
+        媒体块：媒体页上的那一块。字段是媒体卡片的全部，再加下载方式和这个媒体上全部脚本单元。
+        只在 getMedia 里出，列表里用的是媒体卡片。
+      required:
+        [id, title, media_type, thumbnail_url, created_at, tags, media_creator, downloads, script_units]
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 媒体的 id
+        title:
+          type: string
+          description: 作品名称，按原文展示（D25）
+        media_type:
+          allOf:
+            - $ref: '#/components/schemas/MediaType'
+          description: 视频还是音频
+        thumbnail_url:
+          type: [string, 'null']
+          description: 缩略图的完整地址。缺缩略图就是 null
+        created_at:
+          type: string
+          format: date-time
+          description: 收录进站的时间（D29）
+        tags:
+          type: array
+          description: 挂在这个媒体上的 tag，按 tag 的 id 升序
+          items:
+            $ref: '#/components/schemas/Tag'
+        media_creator:
+          allOf:
+            - $ref: '#/components/schemas/CreatorSummary'
+          description: 名下的媒体创作者，链回媒体创作者页用
+        downloads:
+          type: array
+          description: 下载方式，按平台名、地址升序。地址里的 affiliate 由 Go 读的时候拼上
+          items:
+            $ref: '#/components/schemas/Download'
+        script_units:
+          type: array
+          description: 这个媒体上全部脚本单元，按脚本的发布时间倒序（D29），同一时间 id 大的在前。没有脚本就是空数组
+          items:
+            $ref: '#/components/schemas/ScriptUnitBlock'
+
+    Download:
+      type: object
+      description: 媒体的一处发布地址
+      required: [platform, url]
+      properties:
+        platform:
+          type: string
+          description: 平台名，小写
+        url:
+          type: string
+          description: 发布地址，带着 affiliate 参数
+
+    # ── 脚本单元块 ──────────────────────────────────────────────
+    ScriptUnitBlock:
+      type: object
+      description: >-
+        脚本单元块：一个脚本创作者为一个媒体做的脚本集合。post 的信息挂在它上面。
+        媒体块、首页列表、脚本单元页用的都是这一块。
+      required: [id, created_at, published_at, script_kinds, script_creator, media, posts]
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 脚本单元的 id
+        created_at:
+          type: string
+          format: date-time
+          description: 收录进站的时间（D29）
+        published_at:
+          type: [string, 'null']
+          format: date-time
+          description: >-
+            脚本的发布时间：这个单元下最早的 post 发布时间（D29）。各处的「最新」都按它排，
+            没有发布时间的按收录时间排。post 都没有发布时间就是 null
+        script_kinds:
+          type: array
+          description: 这个单元提供了哪几种脚本，按清单里的顺序（D56）。认不出来就是空数组
+          items:
+            $ref: '#/components/schemas/ScriptKind'
+        script_creator:
+          allOf:
+            - $ref: '#/components/schemas/CreatorSummary'
+          description: 写这个脚本的脚本创作者，链回脚本创作者页用
+        media:
+          allOf:
+            - $ref: '#/components/schemas/MediaCard'
+          description: 脚本所属的媒体。嵌的是媒体卡片，不是媒体块
+        posts:
+          type: array
+          description: 这个单元下的 post，按收录顺序。同一个脚本发在两个平台就是两条
+          items:
+            $ref: '#/components/schemas/Post'
+
+    Post:
+      type: object
+      description: 脚本的一处发布地址。post 不是独立的实体，只在脚本单元里出
+      required: [url, platform, is_free, published_at]
+      properties:
+        url:
+          type: string
+          description: 脚本的发布地址
+        platform:
+          type: string
+          description: 平台名，小写
+        is_free:
+          type: boolean
+          description: >-
+            是否免费（D55）。帖子里有要付费档才看得到的分节就是付费。爬虫判，后端只存结果，不用前端自己判
+        published_at:
+          type: [string, 'null']
+          format: date-time
+          description: 平台上的发布时间。抓不到就是 null
+
+    # ── 分页 ────────────────────────────────────────────────────
+    # 四种块的两种列表形态。每页条数不做参数：多一个参数值，页面缓存就多占一份（D16）。
+    MediaCardPage:
+      type: object
+      description: 媒体卡片的一页
+      required: [items, page, page_size, total_items, total_pages]
+      properties:
+        items:
+          type: array
+          description: 这一页的媒体卡片
+          items:
+            $ref: '#/components/schemas/MediaCard'
+        page:
+          type: integer
+          minimum: 1
+          description: 这是第几页
+        page_size:
+          type: integer
+          minimum: 1
+          description: 每页条数，服务端定
+        total_items:
+          type: integer
+          minimum: 0
+          description: 一共有多少条
+        total_pages:
+          type: integer
+          minimum: 0
+          description: 一共有多少页。列表是空的时候是 0
+
+    ScriptUnitPage:
+      type: object
+      description: 脚本单元块的一页
+      required: [items, page, page_size, total_items, total_pages]
+      properties:
+        items:
+          type: array
+          description: 这一页的脚本单元块
+          items:
+            $ref: '#/components/schemas/ScriptUnitBlock'
+        page:
+          type: integer
+          minimum: 1
+          description: 这是第几页
+        page_size:
+          type: integer
+          minimum: 1
+          description: 每页条数，服务端定
+        total_items:
+          type: integer
+          minimum: 0
+          description: 一共有多少条
+        total_pages:
+          type: integer
+          minimum: 0
+          description: 一共有多少页。列表是空的时候是 0
+
+    # ── 错误 ────────────────────────────────────────────────────
+    Error:
+      type: object
+      description: >-
+        错误体（D46）。message 恒为英文，只给开发看；界面文案由前端按 code 映射到翻译文件。
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          description: 业务码，HTTP 状态码 × 100 + 两位序号
+        message:
+          type: string
+          description: 英文说明

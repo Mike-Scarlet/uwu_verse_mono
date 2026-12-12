@@ -1,6 +1,7 @@
 -- 第 2 步建表。对应 docs/architecture.md 第 7 节存储结构和已定决策：
--- D24 别名表 / D29 时间 / D30 隐藏状态 / D31 图床 key / D32 post 字段 /
--- D33 平台作者 id（行上带各平台主页） / 默认方案 1 唯一键（待评）/ D36 归一函数写在 SQL 里。
+-- D24 别名表 / D29 时间 / D30 隐藏状态 / D31 图床 key / D32、D55 post 的字段 /
+-- D33 平台作者 id（行上带各平台主页） / D56 脚本种类 /
+-- 默认方案 1 唯一键（待评）/ D36 归一函数写在 SQL 里。
 
 -- +goose Up
 
@@ -86,8 +87,6 @@ CREATE TABLE script_unit (
     UNIQUE (script_creator_id, media_id)
 );
 CREATE INDEX script_unit_media_id_idx ON script_unit (media_id);
--- 首页「最新」按收录时间排（D29）
-CREATE INDEX script_unit_created_at_idx ON script_unit (created_at DESC);
 
 -- ── post（挂在单元上，不是独立实体，第 5 节）──────────────────
 CREATE TABLE post (
@@ -95,7 +94,8 @@ CREATE TABLE post (
     script_unit_id   bigint NOT NULL REFERENCES script_unit (id) ON DELETE CASCADE,
     url              text NOT NULL,
     platform         text NOT NULL,
-    tiers            text[] NOT NULL DEFAULT '{}', -- D32：档位名列表；空 = 免费
+    is_paid          boolean NOT NULL DEFAULT false, -- D55：帖子里有要付费档才看得到的分节就是付费。
+                                                      -- 爬虫判，后端只存结果；档位名和价格会变，不存
     platform_post_id text, -- D32：平台上的 post id，爬虫重交时靠它去重
     published_at     timestamptz, -- D29：平台上的发布时间，可缺
     created_at       timestamptz NOT NULL DEFAULT now(),
@@ -104,6 +104,26 @@ CREATE TABLE post (
     UNIQUE (script_unit_id, url),
     -- D32：同一单元同一平台，post id 唯一
     UNIQUE (script_unit_id, platform, platform_post_id)
+);
+-- 「最新」按每个单元下最早的发布时间排（D29）。发布时间在 post 上，单元上不另存；
+-- 按单元找最早的那条走这个索引
+CREATE INDEX post_script_unit_published_idx ON post (script_unit_id, published_at);
+
+-- ── 脚本种类（D56）：站点定的一份清单，脚本单元引用它 ───────────
+-- 记的是「这个单元提供了哪几种脚本」。短码和播放器的轴短码是同一套（L0 / CYC / PST）。
+-- 站里按短码存，不按序号存：清单以后会加，和播放器各存各的序号迟早对不上。
+-- position 是展示顺序，新种类加在末尾。
+CREATE TABLE script_kind (
+    code     text PRIMARY KEY,
+    position integer NOT NULL UNIQUE
+);
+
+-- 单元和种类的多对多。用子表不用数组字段，理由同 D24：以后创作者账号能自己改，
+-- 到时要能区分爬来的和人工填的。
+CREATE TABLE script_unit_kind (
+    script_unit_id bigint NOT NULL REFERENCES script_unit (id) ON DELETE CASCADE,
+    kind           text NOT NULL REFERENCES script_kind (code),
+    PRIMARY KEY (script_unit_id, kind)
 );
 
 -- ── 下载方式（媒体的列表字段，第 7 节）──────────────────────
@@ -191,6 +211,8 @@ DROP TABLE tag_alias;
 DROP TABLE media_creator_alias;
 DROP TABLE media_download;
 DROP TABLE post;
+DROP TABLE script_unit_kind;
+DROP TABLE script_kind;
 DROP TABLE script_unit;
 DROP TABLE media_tag;
 DROP TABLE tag;

@@ -4,14 +4,17 @@
 --
 -- id 全部写死，测试可以直接引用。D39 的边界情况各在哪：
 --   一个媒体多个作者        media 2（Dave、Erin 各一个单元）；13、23、…、63 上还有 Grace 的单元
---   同一个脚本发在两个平台  script_unit 4（一条 Fantia post，一条 Fanbox post）
+--   同一个脚本发在两个平台  script_unit 4（一条 Fantia post，一条 Fanbox post，Fantia 那条发得早）
 --   合集帖                  post 6 和 7：同一条 post 同时挂在 script_unit 5 和 6 下
 --   SSIS-001 / ssis001      media 1：标题是 SSIS-001，别名是 ssis001，归一后都含 ssis001
 --   缺缩略图                media 6；20、30、…、110 也没有
 --   隐藏记录                media_creator 4、script_creator 5、media 8、script_unit 10
+--   付费还是免费            post 1、5、8、10–13 免费；2–4、6、7、9 付费（D55）
+--   脚本种类                script_unit 1、4、10、12 三种全有；2、5、6、9 是 L0 加 PST；3、8、11 只有 L0；
+--                          7 没有，认不出来（D56）
 --   可缺的字段              没有平台 id：media_creator 5、script_creator 3；没有主页：media_creator 5、
---                          script_creator 3；没有下载方式：media 4 起的手写行；没有 post id：post 13；
---                          没有脚本：media 11
+--                          script_creator 3；没有下载方式：media 4 起的手写行；没有 post id、没有发布时间：
+--                          post 13，它所在的单元排「最新」时按收录时间算；没有脚本：media 11
 --
 -- 数量：媒体 112，脚本单元 118，post 119。首页每页按 50 条算也有 3 页；
 -- Dave 写过 65 个媒体，Alice 有 63 个媒体，两边的列表页都够翻两页。
@@ -111,6 +114,12 @@ INSERT INTO media_alias (media_id, alias, language, source) VALUES
     (12, 'Nihongo Title Work', 'en', 'manual'),
     (12, '日本語タイトル',      'ja', 'crawler');
 
+-- ── 脚本种类（D56）：站点定的清单，新种类加在末尾 ──────────────
+INSERT INTO script_kind (code, position) VALUES
+    ('L0',  1),  -- funscript
+    ('CYC', 2),  -- Vorze 旋转
+    ('PST', 3);  -- Vorze 活塞
+
 -- ── 脚本单元 1–12 和它们的 post ────────────────────────────────
 INSERT INTO script_unit (id, script_creator_id, media_id, hidden, created_at) VALUES
     (1,  1, 1,  false, now() - interval '9 days 12 hours'),
@@ -126,21 +135,34 @@ INSERT INTO script_unit (id, script_creator_id, media_id, hidden, created_at) VA
     (11, 5, 10, false, now() - interval '2 days 12 hours'), -- 作者是隐藏的
     (12, 1, 12, false, now() - interval '12 hours');
 
--- tiers 空 = 免费。post 6 和 7 是同一条合集帖，在两个单元下各有一行
-INSERT INTO post (id, script_unit_id, url, platform, tiers, platform_post_id, published_at) VALUES
-    (1,  1,  'https://fantia.example/posts/60001',  'fantia',  '{}',                         '60001', now() - interval '9 days 13 hours'),
-    (2,  2,  'https://fantia.example/posts/60002',  'fantia',  ARRAY['Standard'],            '60002', now() - interval '8 days 13 hours'),
-    (3,  3,  'https://patreon.example/posts/60003', 'patreon', ARRAY['Standard'],            '60003', now() - interval '8 days 7 hours'),
-    (4,  4,  'https://fantia.example/posts/60004',  'fantia',  ARRAY['Standard'],            '60004', now() - interval '7 days 13 hours'),
-    (5,  4,  'https://fanbox.example/posts/60005',  'fanbox',  '{}',                         '60005', now() - interval '7 days 13 hours'),
-    (6,  5,  'https://fanbox.example/posts/60006',  'fanbox',  ARRAY['Standard', 'Premium'], '60006', now() - interval '6 days 13 hours'),
-    (7,  6,  'https://fanbox.example/posts/60006',  'fanbox',  ARRAY['Standard', 'Premium'], '60006', now() - interval '6 days 13 hours'),
-    (8,  7,  'https://fantia.example/posts/60008',  'fantia',  '{}',                         '60008', now() - interval '5 days 13 hours'),
-    (9,  8,  'https://patreon.example/posts/60009', 'patreon', ARRAY['Premium'],             '60009', now() - interval '4 days 13 hours'),
-    (10, 9,  'https://fanbox.example/posts/60010',  'fanbox',  '{}',                         '60010', now() - interval '3 days 13 hours'),
-    (11, 10, 'https://fantia.example/posts/60011',  'fantia',  '{}',                         '60011', now() - interval '3 days 7 hours'),
-    (12, 11, 'https://fantia.example/posts/60012',  'fantia',  '{}',                         '60012', now() - interval '2 days 13 hours'),
-    (13, 12, 'https://fantia.example/posts/60013',  'fantia',  '{}',                         NULL,    now() - interval '13 hours');
+-- is_paid（D55）：true 是付费，false 是免费。post 6 和 7 是同一条合集帖，在两个单元下各有一行
+INSERT INTO post (id, script_unit_id, url, platform, is_paid, platform_post_id, published_at) VALUES
+    (1,  1,  'https://fantia.example/posts/60001',  'fantia',  false, '60001', now() - interval '9 days 13 hours'),
+    (2,  2,  'https://fantia.example/posts/60002',  'fantia',  true,  '60002', now() - interval '8 days 13 hours'),
+    (3,  3,  'https://patreon.example/posts/60003', 'patreon', true,  '60003', now() - interval '8 days 7 hours'),
+    (4,  4,  'https://fantia.example/posts/60004',  'fantia',  true,  '60004', now() - interval '7 days 13 hours'),
+    (5,  4,  'https://fanbox.example/posts/60005',  'fanbox',  false, '60005', now() - interval '6 days 13 hours'),
+    (6,  5,  'https://fanbox.example/posts/60006',  'fanbox',  true,  '60006', now() - interval '6 days 13 hours'),
+    (7,  6,  'https://fanbox.example/posts/60006',  'fanbox',  true,  '60006', now() - interval '6 days 13 hours'),
+    (8,  7,  'https://fantia.example/posts/60008',  'fantia',  false, '60008', now() - interval '5 days 13 hours'),
+    (9,  8,  'https://patreon.example/posts/60009', 'patreon', true,  '60009', now() - interval '4 days 13 hours'),
+    (10, 9,  'https://fanbox.example/posts/60010',  'fanbox',  false, '60010', now() - interval '3 days 13 hours'),
+    (11, 10, 'https://fantia.example/posts/60011',  'fantia',  false, '60011', now() - interval '3 days 7 hours'),
+    (12, 11, 'https://fantia.example/posts/60012',  'fantia',  false, '60012', now() - interval '2 days 13 hours'),
+    (13, 12, 'https://fantia.example/posts/60013',  'fantia',  false, NULL,    NULL);
+
+INSERT INTO script_unit_kind (script_unit_id, kind) VALUES
+    (1,  'L0'), (1,  'CYC'), (1,  'PST'),
+    (2,  'L0'), (2,  'PST'),
+    (3,  'L0'),
+    (4,  'L0'), (4,  'CYC'), (4,  'PST'),
+    (5,  'L0'), (5,  'PST'),
+    (6,  'L0'), (6,  'PST'),
+    (8,  'L0'),
+    (9,  'L0'), (9,  'PST'),
+    (10, 'L0'), (10, 'CYC'), (10, 'PST'),
+    (11, 'L0'),
+    (12, 'L0'), (12, 'CYC'), (12, 'PST');
 
 -- ── 媒体 13–112：批量生成的，用来撑翻页 ───────────────────────
 -- 13–72 归 Alice，73–92 归 Bob，93–112 归 Carol。每 7 个有一个音频，每 10 个缺一张缩略图
@@ -184,17 +206,25 @@ SELECT 300 + (i - 3) / 10, 4, i, false, now() - i * interval '1 hour' + interval
 FROM generate_series(13, 63, 10) AS i;
 
 -- 批量单元每条一个 post，每 3 条有一个免费
-INSERT INTO post (id, script_unit_id, url, platform, tiers, platform_post_id, published_at)
+INSERT INTO post (id, script_unit_id, url, platform, is_paid, platform_post_id, published_at)
 SELECT
     1000 + u.id,
     u.id,
     'https://fantia.example/posts/' || (20000 + u.id),
     'fantia',
-    CASE WHEN u.id % 3 = 0 THEN ARRAY[]::text[] ELSE ARRAY['Standard'] END,
+    u.id % 3 <> 0,
     (20000 + u.id)::text,
     u.created_at - interval '1 day'
 FROM script_unit AS u
 WHERE u.id >= 13;
+
+-- 批量单元的脚本种类，每 3 个轮一轮：三种全有 / 只有 L0 / 没有
+INSERT INTO script_unit_kind (script_unit_id, kind)
+SELECT u.id, k.code
+FROM script_unit AS u
+CROSS JOIN (VALUES ('L0', 1), ('CYC', 2), ('PST', 3)) AS k (code, position)
+WHERE u.id >= 13
+  AND k.position <= CASE u.id % 3 WHEN 0 THEN 3 WHEN 1 THEN 1 ELSE 0 END;
 
 -- id 是写死插进去的，序列还停在 0，拨到各自的最后一行，后面的正常写入才不会撞 id
 SELECT
