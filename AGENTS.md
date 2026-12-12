@@ -32,13 +32,13 @@
 - 两台机器轮流开发，环境会漂移：一台 Windows，一台 Ubuntu 22.04。下面记的是两台各自的实测值（2026-12-10），前一个 Ubuntu，后一个 Windows。换机器、上新机器先照根目录 [README.md](README.md) 把环境配起来，这里只记版本。
 - Go：go1.26.5 / go1.26.2，`go.mod` 写 `go 1.26.0`（2026-12-12 改，原先是 `go 1.26`）：oapi-codegen v2.9.0 和它配套的 runtime 自己声明的是 `go 1.26.0`，主模块写得比它低会被 `go get` 顶上去，改不回去。生成类工具到用的那一步钉进 `tools/go.mod`，用 Go 的 `tool` 指令登记，`go mod tidy` 才不会把它清掉。
 - goose v3.30.2：`go install github.com/pressly/goose/v3/cmd/goose@v3.30.2`，装在 `GOPATH/bin`，Windows 上那个目录不一定在 PATH 里。迁移在 `backend/db/migrations/`，本机跑 `goose -dir backend/db/migrations postgres "$DATABASE_URL" up`。
-- 样例数据不是迁移，在 `backend/db/seed/`。从空库到有数据是一条命令，两台机器用法相同：`bash scripts/dev-db.sh`，它会清库重建。
-- Node：v24.18.0 / v24.17.0，npm 11.16.0 / 11.13.0，不引入 pnpm。Nuxt `^4.0.0`，锁文件里是 4.7.1（2026-12-12 核）。它没有 `devProxy` 这个配置项了：顶层的和 `nitro.devProxy` 都不生效，顶层那个 Nuxt 启动时也不报错。开发期把 `/api` 转给后端，用的是 Vite 开发服务器的 `vite.server.proxy`（`frontend/nuxt.config.ts`）。`npm run typecheck:generated` 看不到 `nuxt.config.ts`，查它要跑 `npx tsc --noEmit -p .nuxt/tsconfig.node.json`。
+- 样例数据不是迁移，在 `backend/db/seed/`。从空库到有数据是一条命令，两台机器用法相同：`bash scripts/dev-db.sh`，它会清库重建。灌完还会把样例数据用到的缩略图 key 造成占位图，经上传接口传给本机图床（`backend/cmd/seedthumbs`），所以跑它之前先把图床起起来（`cd imghost && go run .`）；图床没起时数据库照常就绪，只是缩略图是 404，起图床后重跑一遍就补上。
+- Node：v24.18.0 / v24.17.0，npm 11.16.0 / 11.13.0，不引入 pnpm。Nuxt `^4.0.0`，锁文件里是 4.7.1（2026-12-12 核）。它没有 `devProxy` 这个配置项了：顶层的和 `nitro.devProxy` 都不生效，顶层那个 Nuxt 启动时也不报错。开发期把 `/api` 转给后端，用的是 Vite 开发服务器的 `vite.server.proxy`（`frontend/nuxt.config.ts`）。`npm run typecheck:generated` 看不到 `nuxt.config.ts`，整站的 `npm run typecheck` 连它一起查。
 - 契约生成（第 3 步，2026-12-12 钉）：契约在 `openapi/openapi.yaml`，改完跑 `bash scripts/gen-api.sh`，它两边一起重新生成、再各编译一遍。生成物不手改：Go 的在 `backend/internal/httpapi/gen/api.go`，前端的在 `frontend/app/generated/api/`。
   - Go 侧 oapi-codegen v2.9.0，钉在 `tools/go.mod`，配置是 `tools/oapi-codegen.yaml`。backend 为此依赖 oapi-codegen/runtime v1.10.0 和 kin-openapi v0.153.0。
   - 前端侧 `@hey-api/openapi-ts` 0.99.0，按它自己的要求钉精确版本。配置是 `frontend/openapi-ts.config.ts`，客户端打包在生成物里，运行时零依赖。要求 Node 22.18 以上。
   - `typescript` 6.0.3：TS 7 换成了原生编译器，不带 JS 版的编译器 API，生成器跑不起来。升 TS 7 之前先确认 hey-api 跟上了。
-  - 前端的编译检查是 `npm run typecheck:generated`：tsc 跑 Nuxt 的 app 工程，不看 `.vue`。第 5 步装上 vue-tsc 后换成整站的类型检查。
+  - 契约重新生成后的编译检查是 `npm run typecheck:generated`：tsc 跑 Nuxt 的 app 工程，不看 `.vue`，`scripts/gen-api.sh` 用的是它。整站的类型检查是 `npm run typecheck`（`nuxt typecheck`，走 vue-tsc，`.vue` 和 `server/` 都看），见下面第 5 步那一条。
 - 数据库访问层（第 4 步，2026-12-12 钉）：查询手写在 `backend/db/queries/`，sqlc v1.31.1 从查询和表结构生成 `backend/internal/db/`，钉在 `tools/go.mod`，配置是 `backend/sqlc.yaml`。改了表结构、查询或配置就跑 `bash scripts/gen-db.sh`，它重新生成，再编译检查一遍。
   - sqlc 直接读 `backend/db/migrations/`：它认得 goose 的标记，只读 Up 那一段，不用另抄一份表结构。
   - 类型覆盖的 `db_type` 写不带 schema 的名字（`timestamptz`）。写成 `pg_catalog.timestamptz` 对不上，而且不报错，生成的代码还是老样子。
@@ -49,6 +49,14 @@
 - PostgreSQL：`postgres:16-alpine`（根目录 docker-compose.yml），本机端口 5434（5432/5433 被占）。
 - 图床服务（imghost/，2026-12-12 钉）：单独一个 Go module，`go 1.26.0`。modernc.org/sqlite v1.64.0（不带 cgo；pragma 走 DSN 的 `_pragma` 参数——v1.64 实测赋值型 PRAGMA 有的不返回行，`QueryRow().Scan()` 会撞 ErrNoRows）＋ golang.org/x/image v0.49.0（WebP 只有解码，无编码器）。本机跑法 `cd imghost && go run .`（仓库根没有 go.mod，`go run ./imghost` 起不来），`IMGHOST_TOKEN` 必填、其余有默认值，数据在 `imghost/data/`（已 gitignore）。测试 `cd imghost && go test ./...`；上传接口的验收用例都在里面，webp fixture 已进库，跑测试不用装 Pillow。
 - Python（crawler/，2026-12-11 钉）：3.12.10（pyenv-win）。依赖 `pip install -r crawler/requirements.txt`（playwright==1.62.0、patchright==1.62.3、beautifulsoup4、lxml、pytest、Pillow==11.0.0——最后这个 2026-12-12 随封面成品 WebP 转换钉）；自有库不在 pypi，两台机器各自 `pip install -e <本机 python_general_lib 路径>`。浏览器走系统安装的 Chrome（`channel: chrome`），不用 playwright 自带下载。测试：`cd crawler && python -m pytest uwu_crawler/tests -q`。
+- 前端的工具链（第 5 步，2026-12-12 钉，都钉精确版本在 `frontend/package.json`）：vue-tsc 3.4.1（和 typescript 6.0.3 对得上）、`@nuxt/eslint` 1.17.0、eslint 10.17.0、`@playwright/test` 1.66.0。`vue-router` 声明改成 `^5.6.1`（原先是脚手架留下的 `^4.5.0`）：Nuxt 4.7.1 自己依赖的是 `^5.5.3`，照旧的声明 node_modules 里会有两份路由库，整站类型检查还会报两段找不到 volar 插件的堆栈。
+  - 整站类型检查 `cd frontend && npm run typecheck`。lint `npm run lint`，规则是 `@nuxt/eslint` 的默认一组，生成物（`app/generated/`）不 lint；另加了一条 D37 的规则：`app/` 里出现 `/me` 开头的地址字面量直接报错。
+  - 端到端测试 `npm run test:e2e`，用系统装的 Chrome（`channel: 'chrome'`，同爬虫），固定两个 worker——开发服务器按需编译，多了会超时。用例在 `frontend/e2e/`，样例数据的 id 和条数集中写在 `e2e/sample.ts`。
+  - 前端的验收是一条命令 `bash scripts/test-frontend.sh`：lint、类型检查、端到端。脚本自己起图床和后端、跑完停掉，开发服务器由 Playwright 起（已在跑就复用）。它不重建数据，开发库里要先有样例数据，缺了开跑前就报出来。
+- 前端取数怎么接 Go（第 5 步，2026-12-12 定，D28 的落地）：分两半。浏览器那次同源、带 `/api` 前缀，开发期经 Vite 代理、线上经反向代理；服务端渲染那次不经代理，直接找 Go 的内部地址（`nuxt.config.ts` 的 `runtimeConfig.apiInternalUrl`，线上的值用环境变量 `NUXT_API_INTERNAL_URL` 覆盖，到第 7 步和 compose 一起三处补上）。两半都从 `app/plugins/api.ts` 拿生成的客户端，页面取数只走 `useApi()`（`app/composables/useApi.ts`）。内部地址不放进 `runtimeConfig.public`，不会随页面发给浏览器。本机直接跑生产构建（`npm run build` 后 `node .output/server/index.mjs`）时浏览器那一半没人转发 `/api`，只有整页加载可用，反向代理到第 7 步才有。
+  - 接口报错到页面的换算在 `app/utils/apiError.ts`：40401、40402、40001 都是 404，Go 自己出错是 502，连不上 Go 是 503。
+  - 页面参数的白名单在 `server/middleware/canonicalize.ts`，路由改了要跟着改。
+  - 页面缓存（D13）只在生产构建里生效，生产 60 秒；开发期整个关掉（`nuxt.config.ts` 里那个模块）。开着的话改完代码第一次刷新拿到的还是旧页面，浏览器加载的却是新代码，两边对不上，刚改完就跑的端到端也会假失败。
 - 每一步开工时先钉死这一步用到的工具和版本，更新这一节。
 
 ## 红线

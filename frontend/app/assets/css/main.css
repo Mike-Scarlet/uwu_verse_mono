@@ -1,0 +1,144 @@
+/*
+ * 全站的基础样式。块和页面自己的样式写在各自的组件里（scoped），这里只放重置、配色变量和共用的几样。
+ * 不引 UI 框架。
+ */
+
+:root {
+  --color-bg: #f6f7f9;
+  --color-text: #1f2328;
+  --color-muted: #59636e;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eaeef2;
+  --color-border: #d0d7de;
+  --color-accent: #0b5cff;
+  --color-free: #1a7f37;
+  --color-free-border: #aceebb;
+  --color-paid: #9a6700;
+  --color-paid-border: #f0d58c;
+  --radius: 8px;
+  --page-width: 76rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', 'PingFang SC',
+    'Hiragino Sans', 'Yu Gothic', sans-serif;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+a {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+.site {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.site-header {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.site-header__home {
+  color: var(--color-text);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.site-main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.page-title {
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.badge--free {
+  border-color: var(--color-free-border);
+  color: var(--color-free);
+}
+
+.badge--paid {
+  border-color: var(--color-paid-border);
+  color: var(--color-paid);
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.tag {
+  padding: 0.05rem 0.5rem;
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 1.25rem;
+}
+
+.script-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.empty-note {
+  color: var(--color-muted);
+}

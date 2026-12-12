@@ -2,7 +2,7 @@
 # 第 2 步的完成标志：一条命令从空库跑到有数据。
 # 在仓库根目录跑，Windows 的 Git Bash 和 Ubuntu 用法一样：bash scripts/dev-db.sh
 #
-# 做三件事：起数据库容器 → 表结构回滚到零再升到最新，等于一个空库 → 灌样例数据。
+# 做四件事：起数据库容器 → 表结构回滚到零再升到最新，等于一个空库 → 灌样例数据 → 占位图传给本机图床。
 # 会清掉库里现有的数据，所以只认本机 compose 起的库，别的地址直接停。
 set -euo pipefail
 
@@ -43,3 +43,22 @@ docker compose up -d --wait db
 "$GOOSE" -dir backend/db/seed -no-versioning postgres "$DATABASE_URL" up
 
 echo "数据库就绪：表结构加样例数据。"
+
+# 样例数据引用的缩略图 key，图床上要有文件页面上才看得到图（docs/image-host.md 第 3 节第 9 条）：
+# 按库里的 key 逐个造占位图，走图床的上传接口。前提是本机图床在跑（cd imghost && go run .）。
+# 没在跑时数据库照常就绪，只是缩略图会 404，所以只提示、不中断；退出码 3 是生成器约定的「图床连不上」。
+# 不用 go run：它把程序的退出码吞成 1，只打印一行 exit status，先编出来直接跑才拿得到
+BUILD_DIR="$(mktemp -d)"
+trap 'rm -rf "$BUILD_DIR"' EXIT
+SEEDTHUMBS="$BUILD_DIR/seedthumbs$(go env GOEXE)"
+(cd backend && go build -o "$SEEDTHUMBS" ./cmd/seedthumbs)
+SEEDTHUMBS_STATUS=0
+"$SEEDTHUMBS" || SEEDTHUMBS_STATUS=$?
+case "$SEEDTHUMBS_STATUS" in
+    0) ;;
+    3)
+        echo "提示：本机图床没在跑，样例数据的占位图没有上传，缩略图会是 404。" >&2
+        echo "      起图床后重跑本脚本就补上：cd imghost && go run ." >&2
+        ;;
+    *) exit "$SEEDTHUMBS_STATUS" ;;
+esac

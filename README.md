@@ -35,6 +35,7 @@
 | Go | 1.26 及以上 | 仓库里三个 Go module 都声明 `go 1.26.0` |
 | Node、npm | Node 24，最低 22.18 | npm 跟着 Node 来，不用 pnpm。22.18 是生成前端客户端的 `@hey-api/openapi-ts` 定的下限 |
 | Python | 3.12 | 只有做爬虫才要，见「爬虫的环境」 |
+| Chrome | 系统装的稳定版 | 前端的端到端测试用它，不用跑 `playwright install` |
 
 各台机器实际装的版本号记在 AGENTS.md「本步钉死的版本」。版本以那里为准，这里只写要求。
 
@@ -93,15 +94,15 @@ cp .env.example .env
 | 变量 | 谁读 | 本机填什么 |
 |---|---|---|
 | `POSTGRES_PASSWORD` | docker compose，起数据库容器 | 默认值 |
-| `DATABASE_URL` | 后端；`scripts/dev-db.sh`、`scripts/test-backend.sh` | 默认值。密码要和 `POSTGRES_PASSWORD` 一致；两个脚本只认 `@127.0.0.1:` 或 `@localhost:` 的地址，别的直接停 |
+| `DATABASE_URL` | 后端；`scripts/dev-db.sh`、`scripts/test-backend.sh`、`scripts/test-frontend.sh` | 默认值。密码要和 `POSTGRES_PASSWORD` 一致；三个脚本只认 `@127.0.0.1:` 或 `@localhost:` 的地址，别的直接停 |
 | `IMAGE_BASE_URL` | 后端，拿来拼缩略图的完整地址（D31） | 图床的地址 `http://127.0.0.1:8090`，要和 `IMGHOST_ADDR` 对得上 |
-| `IMGHOST_TOKEN` | 图床服务的上传令牌；爬虫传封面时读的也是它 | 随便填一个，只在本机用 |
+| `IMGHOST_TOKEN` | 图床服务的上传令牌；爬虫传封面时读的也是它；`dev-db.sh` 传样例数据的占位图时也是 | 随便填一个，只在本机用 |
 | `IMGHOST_ADDR` | 图床服务监听的地址 | 默认值 |
 | `IMGHOST_DIR`、`IMGHOST_DB` | 图床服务的图片目录和 sqlite 账本 | 默认值。相对路径是相对 `imghost/` 的，所以图床要在 `imghost/` 里启动 |
-| `IMAGE_HOST_URL` | 爬虫，封面上传的目标 | 默认值 |
-| `IMAGE_HOST_TOKEN` | 目前没有代码读它 | 留着不碍事。爬虫实际读的是上面那个 `IMGHOST_TOKEN` |
+| `IMAGE_HOST_URL` | 爬虫，封面上传的目标；`dev-db.sh` 传占位图时读的也是它 | 默认值 |
+| `IMAGE_HOST_TOKEN` | 目前没有代码读它 | 留着不碍事。爬虫和 `dev-db.sh` 实际读的是上面那个 `IMGHOST_TOKEN` |
 
-只有三处读 `.env`：docker compose（自动读仓库根的那一份）、`scripts/dev-db.sh`、`scripts/test-backend.sh`。后端、图床服务、爬虫都不读，启动前要先把 `.env` 导进当前终端，见「本机跑起来」。
+只有四处读 `.env`：docker compose（自动读仓库根的那一份）、`scripts/dev-db.sh`、`scripts/test-backend.sh`、`scripts/test-frontend.sh`。后端、图床服务、爬虫都不读，启动前要先把 `.env` 导进当前终端，见「本机跑起来」。
 
 ### 4. 起数据库，灌样例数据
 
@@ -110,6 +111,13 @@ bash scripts/dev-db.sh
 ```
 
 一条命令从空库到有数据：先起数据库容器（第一次会拉 `postgres:16-alpine` 镜像），再把表结构回滚到零、升到最新，最后灌 `backend/db/seed/` 的样例数据。看到「数据库就绪」就是好了。
+
+它还会给样例数据用到的缩略图 key 造占位图，经上传接口传给本机图床，这样页面上看得到图。这一步要图床已经在跑，而新配环境时图床通常还没起，所以第一次会提示「本机图床没在跑，占位图没有上传」。不影响数据库，照「本机跑起来」把图床起起来后补传就行，不用清库：
+
+```bash
+set -a; source <(tr -d '\r' < .env); set +a
+(cd backend && go run ./cmd/seedthumbs)
+```
 
 它会清库，所以只认本机地址的 `DATABASE_URL`。
 
@@ -123,15 +131,20 @@ npm ci
 cd ..
 ```
 
-照 `package-lock.json` 装，装完自动跑 `nuxt prepare`。
+照 `package-lock.json` 装，装完自动跑 `nuxt prepare`。lint、类型检查、端到端测试用的工具（ESLint、vue-tsc、Playwright）都在这里面，版本钉在 `package.json`，不用另装。
 
 ### 6. 验收
 
 ```bash
 bash scripts/test-backend.sh
+bash scripts/test-frontend.sh
 ```
 
-它跑后端的 lint、`go vet` 和连真数据库的集成测试。这一条过了，Go、Docker、数据库、`.env` 就都对了。其余几块的验收命令在「改了东西之后跑什么」。
+第一条跑后端的 lint、`go vet` 和连真数据库的集成测试。这一条过了，Go、Docker、数据库、`.env` 就都对了。
+
+第二条跑前端的 lint、类型检查和端到端测试。它要库里已经有样例数据（第 4 步），图床和后端由脚本自己起、跑完停掉，前端开发服务器由它拉起来。样例数据不在库里，它开跑前就会报出来，不会让几十个用例各失败一遍。
+
+其余几块的验收命令在「改了东西之后跑什么」。
 
 生成出来的代码（接口骨架、前端的类型化客户端、数据库访问层）都进了 git，新克隆下来就能编译，不用先跑生成的脚本。
 
@@ -174,6 +187,10 @@ cd frontend && npm run dev
 
 然后开 [http://localhost:3000](http://localhost:3000)。地址写 `localhost`，别写 `127.0.0.1`：实测（Windows、Node 24）开发服务器只监听 IPv6 回环 `::1`，`127.0.0.1` 连不上。
 
+页面取数分两半，所以后端必须开着：拼页面那一次由 Nuxt 的服务器进程直接找 8080 上的后端；页面激活之后在浏览器里再取的那一次走同源的 `/api`，由开发服务器转给后端。
+
+开发期不开页面缓存，改完页面一刷新就是新的。缓存只在生产构建里生效（60 秒）。
+
 ## 不进 git 的东西
 
 每台机器各自一份，新机器上按右边的办法来：
@@ -181,7 +198,8 @@ cd frontend && npm run dev
 | 东西 | 新机器上怎么来 |
 |---|---|
 | `.env` | 配环境第 3 步，从 `.env.example` 复制 |
-| `frontend/node_modules/`、`frontend/.nuxt/` | 配环境第 5 步，`npm ci` |
+| `frontend/node_modules/`、`frontend/.nuxt/`、`frontend/.output/` | 配环境第 5 步，`npm ci`；`.output/` 是 `npm run build` 的产物 |
+| `frontend/test-results/`、`frontend/playwright-report/` | 端到端测试跑出来的，失败时里面有现场的 trace，可以删 |
 | `imghost/data/` | 图床第一次启动时自己建。里面的图是爬虫传上去的，新机器上是空的 |
 | `crawler/data/` | 爬虫跑出来的（抓到的页面、状态库、封面），新机器上从空的开始 |
 | `crawler/browser_session_*/` | 各站的登录态，要重新人工登录，见「爬虫的环境」 |
@@ -230,9 +248,10 @@ python -m pytest uwu_crawler/tests -q
 | 表结构（`backend/db/migrations/`）、查询（`backend/db/queries/`）、`backend/sqlc.yaml` | `bash scripts/gen-db.sh` |
 | 接口契约（`openapi/openapi.yaml`） | `bash scripts/gen-api.sh` |
 | 表结构或样例数据 | 再跑 `bash scripts/dev-db.sh`，清库重建 |
+| 样例数据用到的缩略图在图床上没有 | 起图床后补传占位图，命令见配环境第 4 步 |
 | 后端代码 | `bash scripts/test-backend.sh` |
 | 图床服务 | `cd imghost && go test ./...` |
-| 前端 | `cd frontend && npm run typecheck:generated` |
+| 前端 | `bash scripts/test-frontend.sh`（lint、类型检查、端到端）。只想查类型是 `cd frontend && npm run typecheck` |
 | 爬虫 | `cd crawler && python -m pytest uwu_crawler/tests -q` |
 
 生成的代码不手改。改了契约或查询，跑对应的脚本重新生成。
@@ -253,7 +272,9 @@ python -m pytest uwu_crawler/tests -q
 - **bash 脚本报 `$'\r': command not found`**：脚本成了 CRLF 行尾。新克隆不会这样，是本机的检出早于 `.gitattributes`，或者被编辑器改过。查是哪些：`git ls-files --eol | grep w/crlf`，把它们删掉再 `git checkout -- <文件>` 重新检出。
 - **别直接 `go tool golangci-lint`**：它要在 `backend/` 里才认得这个 module。从 `tools/` 里跑会报类型检查的错误，却照样写 `0 issues`。用 `bash scripts/test-backend.sh`。
 - **同一台机器放了第二份检出，起数据库报端口冲突**：compose 的项目名跟着目录名走。目录名不同就是另一套容器和 volume，会和第一份抢 5434。
-- **样例数据的缩略图取不到（404）**：样例里的缩略图 key 在图床上没有对应的文件。这是已知的，不是环境没配对。
+- **样例数据的缩略图取不到（404）**：跑 `dev-db.sh` 的时候图床没在跑，占位图没有传上去。不是环境没配对。起图床后补传，命令见配环境第 4 步。
+- **`test-frontend.sh` 开跑就报 `库里的脚本单元是 … 条`**：库里的不是这一版样例数据（空库，或者改过样例）。先跑 `bash scripts/dev-db.sh`。
+- **`test-frontend.sh` 开跑就报 `前端到后端这一段不通`**：后端没起来，或者起来的那个终端没导 `.env`。
 - **爬虫报 `No module named python_general_lib`**：站长的库没装。**`python` 不是 3.12**：没在 `crawler/` 目录里跑。
 - **爬虫测试挂了 `test_upload_missing_token_fails_before_request`，别的一个没挂**：这个终端里导过 `.env`，环境里有 `IMGHOST_TOKEN`。这个用例要环境里没有令牌才过，换一个没导 `.env` 的终端跑。
 
