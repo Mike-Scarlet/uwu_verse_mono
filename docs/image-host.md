@@ -135,11 +135,11 @@ CREATE TABLE image (
 
 - **部署拓扑**（architecture.md 第 12 节挂起的那一项）：图床那台机器按 D41 怎么部署，备份怎么接进 D43 的管道。
 - **submit 契约**：payload 里 `thumbnail_key` 的格式。上传认证已定（图床令牌），不再归它管。
-- **图床服务的选型**：sqlite 驱动（Go 有不带 cgo 的）、开发时怎么起，到做这一步钉版本。
+- **图床服务的选型**：已定（2026-12-12，第 1–2 步动工时钉进 AGENTS.md）——sqlite 驱动用 modernc.org/sqlite v1.64.0（不带 cgo，WAL），WebP 解码用 golang.org/x/image v0.49.0；本机跑法 `cd imghost && go run .`。
 
 ## 11. 实现方案
 
-2026-12-12 成文。步骤互相独立，1–2 随时可以做；3–4 碰 `crawler/`，注意和进行中的 resolve 工作错开；5–6 等第 4 步。动工时按 AGENTS.md 的规矩把用到的版本钉进「本步钉死的版本」。
+2026-12-12 成文，同日第 1–2 步完成：`go test` 全绿（同图两次同一 key、只一行一文件、坏 key 404、缓存头在；三种格式过、超 640／超 512 KiB／假图拒、令牌错 401），本机真跑一遍过了 health、上传、发文件。3–4 碰 `crawler/`，注意和进行中的 resolve 工作错开；5–6 等第 4 步。用到的版本已钉进 AGENTS.md「本步钉死的版本」。
 
 ### 11.1 模块
 
@@ -162,7 +162,7 @@ imghost/
 
 | 接口 | 认证 | 行为 |
 |---|---|---|
-| `POST /upload` | Bearer 令牌 | multipart 的 `file` 字段；可选 `key`（固定资源，占位图用）和 `source_url`。回 `{"key"}`。400 multipart 坏，401 令牌错，413 超大小，415 不是图／解不开／超 640 |
+| `POST /upload` | Bearer 令牌 | multipart 的 `file` 字段；可选 `key`（固定资源，占位图用）、`source_url`、`uploaded_by`（缺省记 crawler，账本第 7 列要它）。回 `{"key"}`。400 multipart 坏／指定的 key 不合法，401 令牌错，413 超大小，415 不是图／解不开／超 640 |
 | `GET`、`HEAD /{key}` | 公开 | 命中回文件，带一年 immutable 缓存头，`Content-Type` 按扩展名；没命中 404 |
 | `/health` | 公开 | sqlite `SELECT 1` ＋ 目录可写 |
 

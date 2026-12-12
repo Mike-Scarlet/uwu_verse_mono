@@ -2,6 +2,10 @@
 
 # Go
 backend/uwuverse-backend
+imghost/imghost
+
+# 图床本机数据（图片目录 + sqlite 账本），不进 git（D54）
+imghost/data/
 
 # Node / Nuxt
 node_modules/
