@@ -6,8 +6,8 @@ import type { ScriptUnitBlock } from '~/generated/api'
 // showMedia：把所属的媒体卡片带出来。首页和脚本单元页要；媒体页上媒体自己的信息就在旁边，不重复。
 // showLink：给出去脚本单元页的链接。脚本单元页自己不带，别的地方都带，不然那页没有入口
 // heading：块里那行标题用什么标签，跟着所在页面的层级走
-// layout：row 是横排（详情页、媒体页的列表里用），card 是竖排（首页的卡片网格用，
-// 媒体卡片铺满卡片顶部当封面）
+// layout：row 是横排（详情页、媒体页的列表里用），card 是首页封面墙用的竖排卡片
+// （墙的网格和悬停层都在 main.css 的「首页的封面墙」那一段，这里只管撑满格子）
 defineProps<{
   unit: ScriptUnitBlock
   showMedia?: boolean
@@ -19,13 +19,7 @@ defineProps<{
 
 <template>
   <article class="script-unit" :class="layout === 'card' ? 'script-unit--card' : 'script-unit--row'">
-    <MediaCard
-      v-if="showMedia"
-      :media="unit.media"
-      class="script-unit__media"
-      :flat="layout === 'card'"
-      :ratio="layout === 'card' ? '16 / 9' : undefined"
-    />
+    <MediaCard v-if="showMedia" :media="unit.media" class="script-unit__media" :flat="layout === 'card'" />
     <div class="script-unit__body">
       <div class="script-unit__head">
         <span class="script-unit__avatar" aria-hidden="true">{{ unit.script_creator.name.charAt(0).toUpperCase() }}</span>
@@ -89,28 +83,10 @@ defineProps<{
   flex: 0 0 10.5rem;
 }
 
-/* 竖排：首页的网格卡，媒体卡片铺满顶部当封面 */
+/* 竖排：首页的封面墙用。墙的网格、悬停层都在 main.css，这里只管撑满格子 */
 .script-unit--card {
-  display: flex;
-  flex-direction: column;
   width: 100%;
   height: 100%;
-}
-
-.script-unit--card:hover {
-  border-color: color-mix(in srgb, var(--color-accent) 30%, var(--color-border));
-  box-shadow: var(--shadow-md);
-  transform: translateY(-3px);
-}
-
-.script-unit--card .script-unit__media :deep(.thumb) {
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-}
-
-.script-unit--card .script-unit__body {
-  flex: 1;
-  padding: 0.85rem 0.9rem 1rem;
-  border-top: 1px solid var(--color-border);
 }
 
 .script-unit__body {

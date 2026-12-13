@@ -4,14 +4,13 @@ import type { MediaCard } from '~/generated/api'
 // 媒体卡片：铺开媒体时用的那一块，缩略图加作品名称（第 8 节）。
 // 里面没有脚本单元（D51），所以 schema 不会递归。
 // flat：去掉卡片自身的边框底色（嵌在别的卡片里、由外层管外观时用）。
-// ratio：缩略图宽高比，默认 4:3；首页的单元卡片传 16:9 压扁。
-defineProps<{ media: MediaCard; flat?: boolean; ratio?: string }>()
+defineProps<{ media: MediaCard; flat?: boolean }>()
 </script>
 
 <template>
   <article class="media-card" :class="flat ? 'media-card--flat' : ''">
     <!-- 缩略图的盒子定了宽高比，标题和创作者在下面。tag 页后做，这里只列文字 -->
-    <MediaThumb :src="media.thumbnail_url" :ratio="ratio" class="media-card__thumb" />
+    <MediaThumb :src="media.thumbnail_url" class="media-card__thumb" />
     <h3 class="media-card__title">
       <NuxtLink :to="`/media/${media.id}`">{{ media.title }}</NuxtLink>
     </h3>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// 缩略图的盒子（docs/image-host.md 第 3 节第 8 条）：普通 <img>、懒加载、固定宽高比的盒子。
+// 缩略图的盒子（docs/image-host.md 第 3 节第 8 条）：普通 <img>、懒加载、固定 4:3 宽高比的盒子。
 // 盒子定死宽高比，接口不用返回宽高，页面也不会跳。缺缩略图（地址是 null）、图没加载出来
-// （图床没起、key 取不到）都显示占位。ratio 默认 4:3，列表卡片可以传 16:9 压扁一点
-const props = withDefaults(defineProps<{ src: string | null; ratio?: string }>(), { ratio: '4 / 3' })
+// （图床没起、key 取不到）都显示占位。
+const props = defineProps<{ src: string | null }>()
 const broken = ref(false)
 // 同一个盒子换了一张图，加载失败的记号要清掉
 watch(
@@ -14,7 +14,7 @@ watch(
 </script>
 
 <template>
-  <div class="thumb" :style="{ aspectRatio: ratio }">
+  <div class="thumb">
     <img
       v-if="src && !broken"
       :src="src"
