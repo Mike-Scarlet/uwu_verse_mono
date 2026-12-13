@@ -22,6 +22,11 @@
 - **下架的作品不导出。** 爬虫侧 media 表里 stat 3（work_gone）的没有标题，导出来整份拒。
   `media[]` 只放 stat 1 / 2 的。一篇帖引用的作品里有下架的，从它的 `media_keys` 里去掉这个
   key；去掉之后媒体全没了的帖不导出。`media_keys` 里只能是 `media[]` 里有的 key。
+- **`media_type` 按作品形式映射（2026-12-13 拍板）。** 形式标签里有「動画」算 `video`，只有
+  「ボイス・ASMR」算 `audio`，两样都占算 `video`——動画优先，有视频的作品按视频算，视频本身
+  带音轨。映射表就这两条：表外的形式标签（漫画/CG/游戏等，现状为零）不造类型，作品不导出、
+  引用帖的 `media_keys` 剪掉并报出来，和下架作品同一路子；真出现新标签时人工看过再扩表。
+  本机库实证（2026-12-13）：70 部里形式只有这两种（ボイス 54 / 動画 16），没有混合也没有表外。
 
 ## 文件格式
 
@@ -34,7 +39,7 @@
 |---|---|---|---|
 | `key` | ✓ | （挂接用） | 就是爬虫侧的 `media_key`，形如 `dlsite:RJ01680022`；文件内唯一 |
 | `title` | ✓ | `media.title` | 商店注册原名（D53） |
-| `media_type` | ✓ | `media.media_type` | `video` / `audio`。从作品形式映射是爬虫侧的事；不设缺省值——真实数据约四分之三是语音，缺省成 `video` 多半是错的 |
+| `media_type` | ✓ | `media.media_type` | `video` / `audio`。按作品形式映射，规则见「导出哪些」；不设缺省值——真实数据约四分之三是语音，缺省成 `video` 多半是错的 |
 | `thumbnail_key` | | `media.thumbnail_key` | 图床成品 key（爬虫侧 `webp_key`）；商店没封面就空，库里就是 NULL——合法，页面有缺图边界 |
 | `circle.name` | ✓ | `media_creator.name` | 圆名；同名圆并成同一位创作者，各条作品上的 `homepage_url` / `aliases` / `platforms` 都并到这一位上 |
 | `circle.homepage_url` | | `media_creator.homepage_url` | 同名圆给了不同的值时取先到的非空值，丢掉的报出来 |

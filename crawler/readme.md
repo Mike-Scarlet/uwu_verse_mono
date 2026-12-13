@@ -19,12 +19,15 @@ scripts/            入口脚本
                           重出 stat 3，之后需重跑 resolve 收口）
   resolve_post.py   媒体识别：正文商店链接 -> 开商店页取权威数据（D53）
   publish_covers.py 封面成品发布：WebP 转换 + 直传图床 + key 回填（D54，dry-run 默认）
+  export_backfill.py  回灌导出：状态库 -> data/backfill.json（契约 docs/backfill.md，
+                      零网络，dry-run 默认）
 uwu_crawler/        核心包
   browser/          Playwright 会话（系统 Chrome + 持久 profile）与登录壳
   storage/          sqlite 模型与 store（post/media 两张状态表，语义见 docstring）
   sites/fantia/     fantia adapter：consts / fetch / parse / store / login / creators
   sites/dlsite/     dlsite adapter：consts / fetch / parse（Product JSON-LD 打底）
   cover_webp.py     封面成品转换纯逻辑（D54）：解码 -> 摆正 -> 缩到 640 -> WebP 收敛 512KiB
+  export_backfill.py  回灌导出纯逻辑：筛选 + 字段映射（含 media_type 映射表），有单测
   imghost_upload.py 图床上传客户端（D54）：POST /upload，Bearer IMGHOST_TOKEN，回 key
   tests/            pytest（纯逻辑解析 + fixture，不碰浏览器不碰网络）
 playground/         探查脚本（下划线前缀，使命完成就删）
@@ -67,6 +70,12 @@ python scripts/resolve_post.py --id 4346870
 python scripts/publish_covers.py                      # dry-run 报数量
 python scripts/publish_covers.py --execute --limit 3  # 试传 3 张
 python scripts/publish_covers.py --execute            # 全量
+
+# 回灌导出（契约 docs/backfill.md）：状态库 -> data/backfill.json，后端
+# cmd/backfill 拿去灌实验库。纯本地零网络，不触批量纪律；幂等，重跑结果一样。
+# 帖子按 is_script_post 筛，下架/形式映射不出 media_type 的作品剪掉并报明细
+python scripts/export_backfill.py             # dry-run 报明细（导出数/跳过/剪 key）
+python scripts/export_backfill.py --execute   # 落盘 data/backfill.json
 
 # 单测（纯逻辑 + fixture，不碰浏览器不碰网络）
 python -m pytest uwu_crawler/tests -q
