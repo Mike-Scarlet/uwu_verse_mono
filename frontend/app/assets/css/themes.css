@@ -1,6 +1,6 @@
 /*
- * 主题试衣间（2026-12-13 选型用）：11 套候选视觉，全部是 token 覆盖 + 每套几笔签名小动作。
- * 选择条在 plugins/theme-preview.client.ts（?themes=1 开）。定稿后删掉落选的主题块，
+ * 主题试衣间（2026-12-13 选型用）：19 套候选视觉，全部是 token 覆盖 + 每套几笔签名小动作。
+ * 选择条在 plugins/theme-preview.client.ts（#themes=1 开）。定稿后删掉落选的主题块，
  * 中标的那套并进 main.css 的 :root，这个文件整个退役。
  * 覆盖规则都带 html[data-theme=…] 前缀：比组件 scoped 样式（.x[data-v-…]）高一级，压得住。
  */
@@ -498,6 +498,317 @@ html[data-theme='collector'] body {
 html[data-theme='collector'] .site-header__wordmark {
   font-family: var(--font-display);
   letter-spacing: 0.03em;
+}
+
+/* ── M · clay · 软陶黏土：粉彩蓬松、玩具感、大圆角 ── */
+html[data-theme='clay'] {
+  color-scheme: light;
+  --color-bg: #f3f0fa;
+  --color-surface: #ffffff;
+  --color-surface-muted: #ece8f6;
+  --color-text: #4a4458;
+  --color-muted: #867f9b;
+  --color-border: #ded8ee;
+  --color-accent: #ec7fa8;
+  --color-accent-strong: #d5608d;
+  --color-accent-2: #7dc9a1;
+  --color-accent-tint: #fbe7f0;
+  --color-free: #3f9d6b;
+  --color-free-border: #b7e2c8;
+  --color-free-tint: #e3f4ea;
+  --color-paid: #d98a1f;
+  --color-paid-border: #ecd39a;
+  --color-paid-tint: #fcf0d8;
+  --color-header: rgb(255 255 255 / 75%);
+  --shadow-sm: 0 4px 10px rgb(124 100 160 / 16%), 0 1px 0 rgb(255 255 255 / 60%) inset;
+  --shadow-md: 0 10px 24px -10px rgb(124 100 160 / 28%), 0 2px 0 rgb(255 255 255 / 55%) inset;
+  --shadow-lg: 0 18px 36px -14px rgb(124 100 160 / 34%);
+  --radius: 20px;
+  --radius-lg: 26px;
+  --brand-gradient: linear-gradient(135deg, #ec7fa8, #7dc9a1);
+}
+
+/* ── N · blueprint · 工程蓝图：深蓝白线、网格纸、标注黄 ── */
+html[data-theme='blueprint'] {
+  color-scheme: dark;
+  --color-bg: #0f2f5c;
+  --color-surface: #143a6e;
+  --color-surface-muted: #1b4788;
+  --color-text: #dbe9ff;
+  --color-muted: #8fb0dd;
+  --color-border: rgb(219 233 255 / 35%);
+  --color-accent: #9fd0ff;
+  --color-accent-strong: #c4e2ff;
+  --color-accent-2: #ffd166;
+  --color-accent-tint: rgb(255 255 255 / 10%);
+  --color-free: #7fe3b0;
+  --color-free-border: rgb(127 227 176 / 40%);
+  --color-free-tint: rgb(127 227 176 / 12%);
+  --color-paid: #ffd166;
+  --color-paid-border: rgb(255 209 102 / 40%);
+  --color-paid-tint: rgb(255 209 102 / 10%);
+  --color-header: rgb(15 47 92 / 88%);
+  --shadow-sm: none;
+  --shadow-md: 0 10px 26px -14px rgb(0 10 30 / 60%);
+  --shadow-lg: 0 16px 36px -16px rgb(0 10 30 / 70%);
+  --radius: 4px;
+  --radius-lg: 6px;
+  --radius-pill: 4px;
+  --font-display: var(--font-mono);
+  --brand-gradient: linear-gradient(135deg, #9fd0ff, #9fd0ff);
+}
+
+html[data-theme='blueprint'] body {
+  background:
+    repeating-linear-gradient(0deg, rgb(219 233 255 / 5%) 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(90deg, rgb(219 233 255 / 5%) 0 1px, transparent 1px 24px),
+    radial-gradient(80rem 30rem at 50% -10rem, rgb(159 208 255 / 12%), transparent 70%),
+    var(--color-bg);
+}
+
+html[data-theme='blueprint'] .badge,
+html[data-theme='blueprint'] .tag {
+  border-style: dashed;
+}
+
+/* ── O · citypop · City Pop 夕色：桃色黄昏、珊瑚配暮蓝 ── */
+html[data-theme='citypop'] {
+  color-scheme: light;
+  --color-bg: #fbe7d9;
+  --color-surface: rgb(255 255 255 / 82%);
+  --color-surface-muted: #fff2e3;
+  --color-text: #4a3040;
+  --color-muted: #96758a;
+  --color-border: #f0cdb8;
+  --color-accent: #ff7a5c;
+  --color-accent-strong: #e35f43;
+  --color-accent-2: #5b8def;
+  --color-accent-tint: #ffe4d6;
+  --color-free: #2f9e6e;
+  --color-free-border: #aadcc2;
+  --color-free-tint: #e2f4ec;
+  --color-paid: #d98a1f;
+  --color-paid-border: #ecd39a;
+  --color-paid-tint: #fcf0d8;
+  --color-header: rgb(255 240 230 / 78%);
+  --shadow-sm: 0 2px 8px rgb(160 100 90 / 12%);
+  --shadow-md: 0 10px 26px -12px rgb(160 100 90 / 24%);
+  --shadow-lg: 0 16px 36px -16px rgb(160 100 90 / 30%);
+  --radius: 14px;
+  --radius-lg: 18px;
+  --brand-gradient: linear-gradient(135deg, #ff7a5c, #5b8def);
+}
+
+html[data-theme='citypop'] body {
+  background: linear-gradient(to bottom, #ffe3cd, #ecd3ee 55%, #d7def8);
+}
+
+/* ── P · sketch · 铅笔线稿：白纸、虚线框、标注蓝、手写体标题 ── */
+html[data-theme='sketch'] {
+  color-scheme: light;
+  --color-bg: #fcfbf7;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1efe7;
+  --color-text: #3a3a37;
+  --color-muted: #8b8b84;
+  --color-border: #b9b7ad;
+  --color-accent: #4a7ce8;
+  --color-accent-strong: #3563c4;
+  --color-accent-2: #e8a13c;
+  --color-accent-tint: #e9effc;
+  --color-free: #3f9d5c;
+  --color-free-border: #b3d8c0;
+  --color-free-tint: #e6f2ea;
+  --color-paid: #d98a1f;
+  --color-paid-border: #ecd39a;
+  --color-paid-tint: #fcf0d8;
+  --color-header: rgb(252 251 247 / 90%);
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --radius: 6px;
+  --radius-lg: 10px;
+  --font-display: 'Segoe Print', 'Comic Sans MS', 'Bradley Hand', cursive;
+  --brand-gradient: linear-gradient(135deg, #4a7ce8, #4a7ce8);
+}
+
+/* 线稿：能想到的框都改成虚线 */
+html[data-theme='sketch'] .media-card,
+html[data-theme='sketch'] .script-unit,
+html[data-theme='sketch'] .media-block__head,
+html[data-theme='sketch'] .creator-page__head,
+html[data-theme='sketch'] .badge,
+html[data-theme='sketch'] .tag,
+html[data-theme='sketch'] .site-header__search,
+html[data-theme='sketch'] .creator-links__link,
+html[data-theme='sketch'] .script-unit__post-link,
+html[data-theme='sketch'] .script-unit__page,
+html[data-theme='sketch'] .pagination__nav,
+html[data-theme='sketch'] .pagination__page {
+  border-style: dashed;
+}
+
+/* ── Q · noir · 午夜爵士：纯黑、白银、一抹陈年琥珀 ── */
+html[data-theme='noir'] {
+  color-scheme: dark;
+  --color-bg: #0c0c0d;
+  --color-surface: #161617;
+  --color-surface-muted: #222224;
+  --color-text: #f0ede6;
+  --color-muted: #8f8c85;
+  --color-border: #2c2c2e;
+  --color-accent: #d4a24e;
+  --color-accent-strong: #e6bc6e;
+  --color-accent-2: #9c9a93;
+  --color-accent-tint: #26221a;
+  --color-free: #7fae7f;
+  --color-free-border: #33503a;
+  --color-free-tint: #16241a;
+  --color-paid: #d4a24e;
+  --color-paid-border: #54432a;
+  --color-paid-tint: #241e12;
+  --color-header: rgb(12 12 13 / 86%);
+  --shadow-sm: 0 2px 0 rgb(0 0 0 / 45%);
+  --shadow-md: 0 12px 28px -14px rgb(0 0 0 / 60%);
+  --shadow-lg: 0 18px 40px -18px rgb(0 0 0 / 70%);
+  --radius: 8px;
+  --radius-lg: 12px;
+  --font-display: Georgia, 'Times New Roman', 'Noto Serif', serif;
+  --brand-gradient: linear-gradient(135deg, #d4a24e, #8a6a2e);
+}
+
+html[data-theme='noir'] body {
+  background:
+    radial-gradient(90rem 34rem at 50% -12rem, rgb(212 162 78 / 8%), transparent 70%),
+    radial-gradient(140% 120% at 50% 50%, transparent 55%, rgb(0 0 0 / 45%)),
+    var(--color-bg);
+}
+
+html[data-theme='noir'] .site-header__wordmark {
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
+}
+
+/* ── R · kraft · 牛皮纸咖啡馆：牛皮底、奶盖卡、浓缩棕 ── */
+html[data-theme='kraft'] {
+  color-scheme: light;
+  --color-bg: #d9c6a3;
+  --color-surface: #f3e9d2;
+  --color-surface-muted: #e6d5b4;
+  --color-text: #3d2c1e;
+  --color-muted: #7d6a52;
+  --color-border: #b89e77;
+  --color-accent: #b4633a;
+  --color-accent-strong: #96502c;
+  --color-accent-2: #5f7d5a;
+  --color-accent-tint: #ecdcc2;
+  --color-free: #4d7d4f;
+  --color-free-border: #a9c8a4;
+  --color-free-tint: #e2eede;
+  --color-paid: #a8781f;
+  --color-paid-border: #d8c288;
+  --color-paid-tint: #f0e4c8;
+  --color-header: rgb(243 233 210 / 86%);
+  --shadow-sm: 0 2px 6px rgb(61 44 30 / 14%);
+  --shadow-md: 0 10px 24px -12px rgb(61 44 30 / 26%);
+  --shadow-lg: 0 16px 34px -16px rgb(61 44 30 / 32%);
+  --radius: 10px;
+  --radius-lg: 14px;
+  --font-display: Georgia, 'Times New Roman', 'Noto Serif', serif;
+  --brand-gradient: linear-gradient(135deg, #b4633a, #5f7d5a);
+}
+
+html[data-theme='kraft'] body {
+  background:
+    repeating-linear-gradient(0deg, rgb(61 44 30 / 2.5%) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 100% at 50% 0%, transparent 55%, rgb(61 44 30 / 12%)),
+    var(--color-bg);
+}
+
+html[data-theme='kraft'] .site-header__wordmark {
+  font-family: var(--font-display);
+}
+
+/* ── S · ivy · 常春藤学院：墨绿、奶油、黄铜、衬线 ── */
+html[data-theme='ivy'] {
+  color-scheme: dark;
+  --color-bg: #10231a;
+  --color-surface: #182e23;
+  --color-surface-muted: #22402f;
+  --color-text: #eae6d4;
+  --color-muted: #96a692;
+  --color-border: #2e4a3a;
+  --color-accent: #c9a227;
+  --color-accent-strong: #e0ba45;
+  --color-accent-2: #9bbf7a;
+  --color-accent-tint: #1d3324;
+  --color-free: #8fca9a;
+  --color-free-border: #335540;
+  --color-free-tint: #16281c;
+  --color-paid: #c9a227;
+  --color-paid-border: #4f4426;
+  --color-paid-tint: #23200f;
+  --color-header: rgb(16 35 26 / 86%);
+  --shadow-sm: 0 2px 0 rgb(0 0 0 / 40%);
+  --shadow-md: 0 12px 28px -14px rgb(0 0 0 / 55%);
+  --shadow-lg: 0 18px 40px -18px rgb(0 0 0 / 65%);
+  --radius: 6px;
+  --radius-lg: 10px;
+  --font-display: Georgia, 'Times New Roman', 'Noto Serif', serif;
+  --brand-gradient: linear-gradient(135deg, #c9a227, #9bbf7a);
+}
+
+html[data-theme='ivy'] body {
+  background:
+    radial-gradient(90rem 32rem at 50% -12rem, rgb(155 191 122 / 8%), transparent 70%),
+    radial-gradient(140% 120% at 50% 50%, transparent 60%, rgb(0 0 0 / 40%)),
+    var(--color-bg);
+}
+
+html[data-theme='ivy'] .site-header__wordmark {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+/* ── T · ice · 冷光银蓝：深石板、冰蓝银、精密极简 ── */
+html[data-theme='ice'] {
+  color-scheme: dark;
+  --color-bg: #10151c;
+  --color-surface: #181f29;
+  --color-surface-muted: #232d3a;
+  --color-text: #dde6ee;
+  --color-muted: #8395a8;
+  --color-border: #2a3646;
+  --color-accent: #6fc3df;
+  --color-accent-strong: #98d8ee;
+  --color-accent-2: #8fa3c8;
+  --color-accent-tint: #14262e;
+  --color-free: #5cc9a7;
+  --color-free-border: #2b5148;
+  --color-free-tint: #122420;
+  --color-paid: #d9b45c;
+  --color-paid-border: #55492a;
+  --color-paid-tint: #241f12;
+  --color-header: rgb(16 21 28 / 86%);
+  --shadow-sm: none;
+  --shadow-md: 0 10px 26px -14px rgb(0 5 12 / 60%);
+  --shadow-lg: 0 16px 36px -16px rgb(0 5 12 / 70%);
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 6px;
+  --brand-gradient: linear-gradient(135deg, #6fc3df, #8fa3c8);
+}
+
+html[data-theme='ice'] body {
+  background:
+    radial-gradient(90rem 30rem at 50% -14rem, rgb(111 195 223 / 10%), transparent 70%),
+    var(--color-bg);
+}
+
+html[data-theme='ice'] .site-header__wordmark {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 700;
 }
 
 /* ── 选择条（试衣间自己的外壳，固定配色不跟主题走） ── */

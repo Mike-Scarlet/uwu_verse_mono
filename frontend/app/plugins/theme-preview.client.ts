@@ -20,6 +20,14 @@ const themes = [
   { id: 'brutal', label: '粗野主义' },
   { id: 'swiss', label: '瑞士' },
   { id: 'collector', label: '书房' },
+  { id: 'clay', label: '软陶黏土' },
+  { id: 'blueprint', label: '工程蓝图' },
+  { id: 'citypop', label: 'City Pop' },
+  { id: 'sketch', label: '铅笔线稿' },
+  { id: 'noir', label: '午夜爵士' },
+  { id: 'kraft', label: '牛皮纸' },
+  { id: 'ivy', label: '常春藤' },
+  { id: 'ice', label: '冷光银蓝' },
 ]
 
 export default defineNuxtPlugin((nuxtApp) => {
