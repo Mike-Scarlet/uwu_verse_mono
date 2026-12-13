@@ -339,8 +339,9 @@ test.describe('clicking through', () => {
 
   test('home → script page → script creator', async ({ page }) => {
     await page.goto('/')
-    // 「去脚本页」住在卡片的悬停层里：先把鼠标挪到卡片上，层出来了才点得到
-    await units(page).first().hover()
+    // 悬停层不摆「去脚本页」了（入口收进媒体页）：先点卡片进媒体页，再走单元行里的链接
+    await units(page).first().locator('.media-card__title a').click()
+    await expect(page).toHaveURL(/\/media\/\d+$/)
     await page.getByRole('link', { name: 'Script page', exact: true }).first().click()
     await expect(page).toHaveURL(/\/script\/\d+$/)
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Scripts for ')
