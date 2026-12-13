@@ -11,13 +11,20 @@ const props = defineProps<{
   heading?: 'h1' | 'h2' | 'h3'
 }>()
 const page = computed(() => `/${props.kind}/${props.creator.id}`)
+const role = computed(() => (props.kind === 'media_creator' ? 'Media creator' : 'Script creator'))
+// 头像没有这个字段，先拿名字首字母顶上（同一份数据人人看到的一样，SSR 不会对不上）
+const monogram = computed(() => props.creator.name.charAt(0).toUpperCase())
 </script>
 
 <template>
   <div class="creator">
-    <component :is="heading ?? 'h2'" class="creator__name">
-      <NuxtLink :to="page">{{ creator.name }}</NuxtLink>
-    </component>
+    <span class="creator__avatar" aria-hidden="true">{{ monogram }}</span>
+    <div class="creator__id">
+      <p class="creator__role">{{ role }}</p>
+      <component :is="heading ?? 'h2'" class="creator__name">
+        <NuxtLink :to="page">{{ creator.name }}</NuxtLink>
+      </component>
+    </div>
     <CreatorLinks :creator="creator" />
   </div>
 </template>
@@ -25,11 +32,53 @@ const page = computed(() => `/${props.kind}/${props.creator.id}`)
 <style scoped>
 .creator {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1.25rem;
+  min-width: 0;
+}
+
+.creator__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-2));
+  box-shadow: var(--shadow-sm);
+  color: #fff;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.creator__id {
+  display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.creator__role {
+  color: var(--color-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.creator__name {
+  overflow-wrap: anywhere;
+  font-size: clamp(1.4rem, 1.2rem + 1vw, 1.8rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 .creator__name a {
   color: var(--color-text);
+}
+
+.creator__name a:hover {
+  color: var(--color-accent);
 }
 </style>

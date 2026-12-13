@@ -1,23 +1,72 @@
 /*
- * 全站的基础样式。块和页面自己的样式写在各自的组件里（scoped），这里只放重置、配色变量和共用的几样。
- * 不引 UI 框架。
+ * 全站的基础样式。块和页面自己的样式写在各自的组件里（scoped），这里只放重置、设计 token 和共用的几样。
+ * 不引 UI 框架：颜色、阴影、圆角全走这里的变量。暗色不单独做开关，跟着系统（prefers-color-scheme）
+ * 整站自动切：服务端渲染不用知道访客的系统设置，也就没有水合对不上的问题。
  */
 
 :root {
-  --color-bg: #f6f7f9;
-  --color-text: #1f2328;
-  --color-muted: #59636e;
+  color-scheme: light;
+
+  /* 配色（亮色） */
+  --color-bg: #f4f5f8;
   --color-surface: #ffffff;
-  --color-surface-muted: #eaeef2;
-  --color-border: #d0d7de;
-  --color-accent: #0b5cff;
-  --color-free: #1a7f37;
-  --color-free-border: #aceebb;
-  --color-paid: #9a6700;
-  --color-paid-border: #f0d58c;
-  --radius: 8px;
+  --color-surface-muted: #edeff4;
+  --color-text: #1b1e26;
+  --color-muted: #5d6575;
+  --color-border: #e2e5ec;
+  --color-accent: #5f51e8;
+  --color-accent-strong: #4a3ed1;
+  --color-accent-2: #d4559f;
+  --color-accent-tint: #efedfd;
+  --color-free: #11724a;
+  --color-free-border: #b2e3cb;
+  --color-free-tint: #e5f6ee;
+  --color-paid: #94660a;
+  --color-paid-border: #eccf8e;
+  --color-paid-tint: #faf1da;
+  --color-header: rgb(255 255 255 / 82%);
+
+  /* 阴影 */
+  --shadow-sm: 0 1px 2px rgb(20 22 31 / 6%);
+  --shadow-md: 0 10px 28px -14px rgb(20 22 31 / 22%);
+  --shadow-lg: 0 16px 40px -18px rgb(20 22 31 / 30%);
+
+  /* 形状与节奏 */
+  --radius: 10px;
+  --radius-lg: 14px;
   --page-width: 76rem;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --color-bg: #0e1015;
+    --color-surface: #171a22;
+    --color-surface-muted: #242836;
+    --color-text: #e7e9f0;
+    --color-muted: #98a0b0;
+    --color-border: #282c3a;
+    --color-accent: #9d90ff;
+    --color-accent-strong: #b7adff;
+    --color-accent-2: #e07ab8;
+    --color-accent-tint: #221e40;
+    --color-free: #5bd097;
+    --color-free-border: #2d5646;
+    --color-free-tint: #14291f;
+    --color-paid: #dfb356;
+    --color-paid-border: #5c4c27;
+    --color-paid-tint: #2b2515;
+    --color-header: rgb(14 16 21 / 80%);
+
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+    --shadow-md: 0 10px 28px -14px rgb(0 0 0 / 55%);
+    --shadow-lg: 0 16px 40px -18px rgb(0 0 0 / 65%);
+  }
+}
+
+/* 重置 */
 
 *,
 *::before,
@@ -28,23 +77,29 @@
 html {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', 'PingFang SC',
     'Hiragino Sans', 'Yu Gothic', sans-serif;
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
 }
 
 body {
   margin: 0;
-  background: var(--color-bg);
+  /* 顶上一抹品牌色的光晕，给页面一点身份；暗色亮色都走 token */
+  background:
+    radial-gradient(110rem 36rem at 50% -16rem, rgb(95 81 232 / 10%), transparent 70%),
+    var(--color-bg);
   color: var(--color-text);
+  font-size: 0.9375rem;
 }
 
 a {
   color: var(--color-accent);
   text-decoration: none;
+  transition: color 0.15s var(--ease);
 }
 
 a:hover {
-  text-decoration: underline;
+  color: var(--color-accent-strong);
 }
 
 h1,
@@ -56,11 +111,33 @@ ol {
   margin: 0;
 }
 
+h1,
+h2,
+h3 {
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
 ul,
 ol {
   padding: 0;
   list-style: none;
 }
+
+img {
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--color-accent-tint);
+}
+
+/* 布局外壳 */
 
 .site {
   display: flex;
@@ -68,50 +145,259 @@ ol {
   min-height: 100vh;
 }
 
+.container {
+  width: 100%;
+  max-width: var(--page-width);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3vw, 1.5rem);
+}
+
 .site-header {
-  padding: 0.75rem 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 20;
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: var(--color-header);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 3.5rem;
 }
 
 .site-header__home {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
   color: var(--color-text);
-  font-size: 1.25rem;
+}
+
+.site-header__mark {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.55rem;
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-2));
+  box-shadow: var(--shadow-sm);
+}
+
+.site-header__mark svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.site-header__wordmark {
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+/* 搜索框第 6 步才接接口（D19），先放个占位说明它在路上 */
+.site-header__search {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.site-header__soon {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-size: 0.66rem;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .site-main {
   flex: 1;
   width: 100%;
-  max-width: var(--page-width);
-  margin: 0 auto;
-  padding: 1.5rem 1rem 3rem;
+  padding-block: 1.75rem 3.25rem;
+}
+
+@media (max-width: 34rem) {
+  .site-header__search {
+    display: none;
+  }
+}
+
+.site-footer {
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.site-footer__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1.25rem 3rem;
+  padding-block: 1.6rem;
+}
+
+.site-footer__name {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.site-footer__tagline {
+  max-width: 34rem;
+  margin-top: 0.3rem;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.site-footer__head {
+  color: var(--color-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.site-footer__nav ul {
+  display: flex;
+  gap: 1rem;
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.site-footer__nav a {
+  color: var(--color-muted);
+}
+
+.site-footer__nav a:hover {
+  color: var(--color-accent);
+}
+
+.site-footer__legal {
+  padding-block: 1rem;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 34rem) {
+  .site-footer__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.skip-link {
+  position: fixed;
+  top: -100%;
+  left: 1rem;
+  z-index: 50;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+/* 页面标题 */
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.page-head .page-title {
+  margin-bottom: 0;
 }
 
 .page-title {
-  margin-bottom: 1rem;
-  font-size: 1.5rem;
+  margin-bottom: 1.25rem;
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
-.badge {
-  display: inline-block;
-  padding: 0.05rem 0.5rem;
+.page-title::after {
+  content: '';
+  display: block;
+  width: 2.75rem;
+  height: 0.22rem;
+  margin-top: 0.45rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-2));
+}
+
+.page-head__count {
+  padding: 0.2rem 0.7rem;
   border: 1px solid var(--color-border);
   border-radius: 999px;
   background: var(--color-surface);
   color: var(--color-muted);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* 共用件 */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.14rem 0.55rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .badge--free {
   border-color: var(--color-free-border);
+  background: var(--color-free-tint);
   color: var(--color-free);
 }
 
 .badge--paid {
   border-color: var(--color-paid-border);
+  background: var(--color-paid-tint);
   color: var(--color-paid);
+}
+
+/* 脚本种类的色点（D56 的清单）：L0 紫红、CYC 青、PST 橙 */
+.badge__dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+}
+
+.badge__dot--L0 {
+  background: #8b6cf5;
+}
+
+.badge__dot--CYC {
+  background: #2fb6a3;
+}
+
+.badge__dot--PST {
+  background: #ef8f4e;
 }
 
 .tag-list {
@@ -121,17 +407,65 @@ ol {
 }
 
 .tag {
-  padding: 0.05rem 0.5rem;
-  border-radius: var(--radius);
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
   background: var(--color-surface-muted);
   color: var(--color-muted);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition:
+    border-color 0.15s var(--ease),
+    background 0.15s var(--ease),
+    color 0.15s var(--ease),
+    box-shadow 0.15s var(--ease),
+    transform 0.15s var(--ease);
+}
+
+.btn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.btn--primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-2));
+  box-shadow: var(--shadow-sm);
+  color: #fff;
+}
+
+.btn--primary:hover {
+  color: #fff;
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
 }
 
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 1.1rem;
+}
+
+.card-grid > li {
+  display: flex;
+}
+
+.card-grid .media-card {
+  width: 100%;
 }
 
 .script-list {
@@ -139,6 +473,26 @@ ol {
   gap: 1rem;
 }
 
+.script-list--grid {
+  grid-template-columns: repeat(auto-fill, minmax(19.5rem, 1fr));
+  gap: 1.25rem;
+}
+
+.script-list--grid > li {
+  display: flex;
+}
+
 .empty-note {
+  color: var(--color-muted);
+}
+
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 2.5rem 1.5rem;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
   color: var(--color-muted);
 }

@@ -35,6 +35,6 @@ useSeoMeta({
 <style scoped>
 .script-page {
   display: grid;
-  gap: 1.5rem;
+  gap: 1.75rem;
 }
 </style>

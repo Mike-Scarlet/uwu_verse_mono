@@ -50,7 +50,23 @@ useSeoMeta({
 
 <style scoped>
 .media-page__scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radius);
+  background: var(--color-accent-tint);
   color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
+}
+
+.media-page__scope a {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.media-page__scope a:hover {
+  text-decoration: underline;
 }
 </style>

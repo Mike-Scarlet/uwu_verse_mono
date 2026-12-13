@@ -41,10 +41,15 @@ useSeoMeta({
   <div>
     <header class="creator-page__head">
       <CreatorSummary :creator="creator" :kind="kind" heading="h1" />
+      <p class="creator-page__count">
+        <AppIcon :name="kind === 'media_creator' ? 'film' : 'play'" :size="14" />
+        <span>{{ list.total_items }} media</span>
+      </p>
     </header>
 
-    <p v-if="list.items.length === 0" class="empty-note">
-      {{ kind === 'media_creator' ? 'No media yet.' : 'No scripts yet.' }}
+    <p v-if="list.items.length === 0" class="empty-state">
+      <AppIcon name="sparkle" :size="16" />
+      <span>{{ kind === 'media_creator' ? 'No media yet.' : 'No scripts yet.' }}</span>
     </p>
     <ul v-else class="card-grid">
       <li v-for="media in list.items" :key="media.id">
@@ -59,12 +64,32 @@ useSeoMeta({
 <style scoped>
 .creator-page__head {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1.6rem;
+  padding: 1.15rem 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.creator-page__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .card-grid {
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
 }
 </style>

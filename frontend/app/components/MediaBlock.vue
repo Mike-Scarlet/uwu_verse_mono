@@ -27,8 +27,11 @@ const subheadTag = computed(() => (titleTag.value === 'h1' ? 'h2' : 'h3'))
       <div class="media-block__info">
         <component :is="titleTag" class="media-block__title">{{ media.title }}</component>
         <p class="media-block__meta">
-          <span class="badge">{{ labelMediaType(media.media_type) }}</span>
-          <span>Added {{ formatDate(media.created_at) }}</span>
+          <span class="badge"><AppIcon :name="iconForMediaType(media.media_type)" :size="12" />{{ labelMediaType(media.media_type) }}</span>
+          <span class="media-block__added">
+            <AppIcon name="calendar" :size="13" />
+            <span>Added {{ formatDate(media.created_at) }}</span>
+          </span>
         </p>
         <p class="media-block__by">
           by
@@ -49,8 +52,11 @@ const subheadTag = computed(() => (titleTag.value === 'h1' ? 'h2' : 'h3'))
                 :href="download.affiliate_url ?? download.url"
                 target="_blank"
                 rel="nofollow sponsored noopener"
+                class="btn btn--primary"
               >
-                {{ labelPlatform(download.platform) }}
+                <AppIcon name="download" :size="14" />
+                <span>{{ labelPlatform(download.platform) }}</span>
+                <AppIcon name="external" :size="12" />
               </a>
             </li>
           </ul>
@@ -72,7 +78,8 @@ const subheadTag = computed(() => (titleTag.value === 'h1' ? 'h2' : 'h3'))
             :to="{ path: `/media/${media.id}`, query: { author: unit.script_creator.id } }"
             class="media-block__scope"
           >
-            Only scripts by {{ unit.script_creator.name }}
+            <AppIcon name="user" :size="12" />
+            <span>Only scripts by {{ unit.script_creator.name }}</span>
           </NuxtLink>
         </li>
       </ol>
@@ -84,30 +91,33 @@ const subheadTag = computed(() => (titleTag.value === 'h1' ? 'h2' : 'h3'))
 .media-block {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 2rem;
 }
 
 .media-block__head {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
   gap: 1.5rem;
-}
-
-.media-block__thumb {
-  flex: 0 0 16rem;
-  max-width: 100%;
+  align-items: start;
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .media-block__info {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.6rem;
+  gap: 0.7rem;
   min-width: 0;
 }
 
 .media-block__title {
-  font-size: 1.5rem;
-  line-height: 1.3;
+  font-size: clamp(1.3rem, 1.1rem + 0.9vw, 1.6rem);
+  font-weight: 800;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
@@ -117,57 +127,87 @@ const subheadTag = computed(() => (titleTag.value === 'h1' ? 'h2' : 'h3'))
   align-items: center;
   gap: 0.5rem;
   color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
+}
+
+.media-block__added {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .media-block__by {
-  font-size: 0.95rem;
+  font-size: 0.92rem;
 }
 
 .media-block__creator {
   color: var(--color-text);
+  font-weight: 600;
+}
+
+.media-block__creator:hover {
+  color: var(--color-accent);
 }
 
 .media-block__section {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.8rem;
 }
 
 .media-block__subhead {
-  font-size: 1.1rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .media-block__count {
   color: var(--color-muted);
-  font-weight: 400;
+  font-size: 0.85em;
+  font-weight: 500;
 }
 
 .media-block__downloads {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem 1rem;
+  gap: 0.6rem;
 }
 
 .media-block__unit {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 0.35rem;
+  gap: 0.45rem;
 }
 
 .media-block__scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: flex-start;
+  padding: 0.22rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-muted);
   font-size: 0.8rem;
+  font-weight: 600;
+  transition:
+    border-color 0.15s var(--ease),
+    color 0.15s var(--ease);
+}
+
+.media-block__scope:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
 }
 
 @media (max-width: 40rem) {
   .media-block__head {
-    flex-direction: column;
+    grid-template-columns: 1fr;
+    padding: 1rem;
   }
 
   .media-block__thumb {
-    flex: none;
-    width: 16rem;
+    max-width: 20rem;
   }
 }
 </style>

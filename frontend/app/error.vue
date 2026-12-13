@@ -25,21 +25,27 @@ const texts: Record<number, { title: string; message: string }> = {
 const fallback = { title: 'Something went wrong', message: 'The site hit an unexpected error. Please try again in a moment.' }
 const text = computed(() => texts[props.error.statusCode ?? 500] ?? fallback)
 
-// 这页替换掉 app.vue，所以标题模板和页头要自己带一份
+// 这页替换掉 app.vue，所以标题模板和页头页脚要自己带一份
 useHead({ titleTemplate: () => `${text.value.title} · uwuverse` })
 </script>
 
 <template>
   <div class="site">
-    <header class="site-header">
-      <NuxtLink to="/" class="site-header__home">uwuverse</NuxtLink>
-    </header>
-    <main class="site-main error-page">
-      <p class="error-page__code">{{ error.statusCode }}</p>
-      <h1 class="error-page__title">{{ text.title }}</h1>
-      <p class="error-page__message">{{ text.message }}</p>
-      <NuxtLink to="/" class="error-page__home">Back to the home page</NuxtLink>
+    <SiteHeader />
+    <main class="site-main">
+      <div class="container">
+        <div class="error-page">
+          <p class="error-page__code" aria-hidden="true">{{ error.statusCode }}</p>
+          <h1 class="error-page__title">{{ text.title }}</h1>
+          <p class="error-page__message">{{ text.message }}</p>
+          <NuxtLink to="/" class="btn btn--primary error-page__home">
+            <AppIcon name="arrow-left" :size="15" />
+            <span>Back to the home page</span>
+          </NuxtLink>
+        </div>
+      </div>
     </main>
+    <SiteFooter />
   </div>
 </template>
 
@@ -47,24 +53,40 @@ useHead({ titleTemplate: () => `${text.value.title} · uwuverse` })
 .error-page {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.75rem;
+  align-items: center;
+  max-width: 34rem;
+  margin: 3rem auto 0;
+  padding: 2.5rem 2rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
 }
 
 .error-page__code {
-  color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: 3.5rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .error-page__title {
+  margin-top: 0.9rem;
   font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.error-page__message {
+  margin-top: 0.5rem;
+  color: var(--color-muted);
 }
 
 .error-page__home {
-  margin-top: 0.5rem;
-  padding: 0.4rem 0.9rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  margin-top: 1.4rem;
 }
 </style>
