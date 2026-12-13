@@ -1,5 +1,6 @@
 /*
- * 主题试衣间（2026-12-13 选型用）：19 套候选视觉，全部是 token 覆盖 + 每套几笔签名小动作。
+ * 主题试衣间（2026-12-13 选型用）：候选视觉，全部是 token 覆盖 + 每套几笔签名小动作。
+ * 前 20 套（A–T）是同一个骨架换皮；后 4 套（U–X）是换骨架的候选，配文件末尾「骨架 · cover」那一段。
  * 选择条在 plugins/theme-preview.client.ts（#themes=1 开）。定稿后删掉落选的主题块，
  * 中标的那套并进 main.css 的 :root，这个文件整个退役。
  * 覆盖规则都带 html[data-theme=…] 前缀：比组件 scoped 样式（.x[data-v-…]）高一级，压得住。
@@ -811,11 +812,572 @@ html[data-theme='ice'] .site-header__wordmark {
   font-weight: 700;
 }
 
+/* ── U · cinema · 沉浸深色：近黑的中性底，界面退后，封面自己发光；一点玫瑰色当环境光 ── */
+html[data-theme='cinema'] {
+  color-scheme: dark;
+  --color-bg: #0b0b0d;
+  --color-surface: #151518;
+  --color-surface-muted: #201f24;
+  --color-text: #f4f2ee;
+  --color-muted: #a4a09b;
+  --color-border: #2a292e;
+  --color-accent: #ff7d9c;
+  --color-accent-strong: #ffa3b8;
+  --color-accent-2: #ffb37a;
+  --color-accent-tint: rgb(255 125 156 / 14%);
+  --color-free: #6bd6a0;
+  --color-free-border: rgb(107 214 160 / 38%);
+  --color-free-tint: rgb(107 214 160 / 13%);
+  --color-paid: #f0c069;
+  --color-paid-border: rgb(240 192 105 / 38%);
+  --color-paid-tint: rgb(240 192 105 / 13%);
+  --color-header: rgb(11 11 13 / 72%);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 50%);
+  --shadow-md: 0 18px 40px -16px rgb(0 0 0 / 80%);
+  --shadow-lg: 0 28px 64px -24px rgb(0 0 0 / 85%);
+  --radius: 10px;
+  --radius-lg: 14px;
+  --brand-gradient: linear-gradient(135deg, #ff7d9c, #ffb37a);
+}
+
+html[data-theme='cinema'] body {
+  background:
+    radial-gradient(90rem 30rem at 50% -14rem, rgb(255 125 156 / 14%), transparent 70%),
+    var(--color-bg);
+}
+
+html[data-theme='cinema'] .site-header {
+  border-bottom-color: rgb(255 255 255 / 7%);
+}
+
+html[data-theme='cinema'] .page-title {
+  letter-spacing: -0.03em;
+}
+
+/* 徽章走玻璃：半透的白边和白底，不抢封面 */
+html[data-theme='cinema'] .badge:not(.badge--free, .badge--paid),
+html[data-theme='cinema'] .tag {
+  border-color: rgb(255 255 255 / 12%);
+  background: rgb(255 255 255 / 5%);
+}
+
+/* 主按钮是白的：黑底上最亮的东西留给「去拿」 */
+html[data-theme='cinema'] .btn--primary,
+html[data-theme='cinema'] .btn--primary:hover {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+/* 封面骨架下：悬停的封面底下透出玫瑰色的光，悬停层的按钮也是白的 */
+html[data-theme='cinema'][data-skeleton='cover'] .script-unit--card {
+  --cover-glow: 0 22px 44px -16px rgb(255 125 156 / 55%), 0 8px 20px -10px rgb(0 0 0 / 90%);
+  --ov-bg: rgb(22 20 24 / 66%);
+  --ov-border: rgb(255 255 255 / 18%);
+  --ov-cta-bg: var(--color-text);
+  --ov-cta-text: var(--color-bg);
+}
+
+/* ── V · clean · 干净工具：白底、发丝线、一色蓝；信息优先，不耍酷 ── */
+html[data-theme='clean'] {
+  color-scheme: light;
+  --color-bg: #fafbfc;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f3f6;
+  --color-text: #1b232e;
+  --color-muted: #5d6b7c;
+  --color-border: #dde2e8;
+  --color-accent: #1558d6;
+  --color-accent-strong: #0d43ad;
+  --color-accent-2: #0e9f8a;
+  --color-accent-tint: #e9f0fd;
+  --color-free: #14724c;
+  --color-free-border: #b6e3cc;
+  --color-free-tint: #e6f7ee;
+  --color-paid: #8a5e08;
+  --color-paid-border: #ecd79a;
+  --color-paid-tint: #faf1d8;
+  --color-header: rgb(255 255 255 / 88%);
+  --shadow-sm: none;
+  --shadow-md: 0 8px 24px -12px rgb(20 34 54 / 25%);
+  --shadow-lg: 0 16px 40px -20px rgb(20 34 54 / 30%);
+  --radius: 6px;
+  --radius-lg: 8px;
+  --radius-pill: 6px;
+  --brand-gradient: linear-gradient(135deg, #1558d6, #1558d6);
+}
+
+/* 不要光晕，也不要底纹 */
+html[data-theme='clean'] body {
+  background: var(--color-bg);
+}
+
+html[data-theme='clean'] .site-header__inner {
+  height: 3rem;
+}
+
+html[data-theme='clean'] .site-header__wordmark {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+html[data-theme='clean'] .page-title {
+  font-weight: 700;
+}
+
+/* 下划线是一小段实蓝，条数用等宽字 */
+html[data-theme='clean'] .page-title::after {
+  width: 1.5rem;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-accent);
+}
+
+html[data-theme='clean'] .page-head__count {
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+/* 徽章像标签：小方角、灰底、不要边 */
+html[data-theme='clean'] .badge:not(.badge--free, .badge--paid),
+html[data-theme='clean'] .tag {
+  border-color: transparent;
+  border-radius: 6px;
+  background: var(--color-surface-muted);
+}
+
+/* 封面骨架下：悬停层是一张白卡片从封面下沿升上来，边线发丝细 */
+html[data-theme='clean'][data-skeleton='cover'] .script-unit--card {
+  --cover-shadow: 0 0 0 1px var(--color-border);
+  --cover-glow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 60%, transparent),
+    0 10px 22px -12px rgb(20 34 54 / 40%);
+  --ov-scrim: linear-gradient(to top, rgb(255 255 255 / 97%), rgb(255 255 255 / 88%) 60%, transparent);
+  --ov-bg: #ffffff;
+  --ov-border: var(--color-border);
+  --ov-text: var(--color-text);
+}
+
+/* ── W · neon · 潮流夜感：蓝黑底、酸性青柠配电光青、玻璃和辉光 ── */
+html[data-theme='neon'] {
+  color-scheme: dark;
+  --color-bg: #07070d;
+  --color-surface: rgb(255 255 255 / 4%);
+  --color-surface-muted: rgb(255 255 255 / 8%);
+  --color-text: #f1f5ff;
+  --color-muted: #99a1c9;
+  --color-border: rgb(255 255 255 / 14%);
+  --color-accent: #c6ff3d;
+  --color-accent-strong: #dcff80;
+  --color-accent-2: #38e8ff;
+  --color-accent-tint: rgb(198 255 61 / 12%);
+  --color-free: #5df2b4;
+  --color-free-border: rgb(93 242 180 / 42%);
+  --color-free-tint: rgb(93 242 180 / 12%);
+  --color-paid: #ffcf5c;
+  --color-paid-border: rgb(255 207 92 / 42%);
+  --color-paid-tint: rgb(255 207 92 / 12%);
+  --color-header: rgb(7 7 13 / 72%);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 50%);
+  --shadow-md: 0 14px 34px -14px rgb(0 0 0 / 85%);
+  --shadow-lg: 0 24px 56px -20px rgb(0 0 0 / 90%);
+  --radius: 12px;
+  --radius-lg: 14px;
+  --brand-gradient: linear-gradient(90deg, #c6ff3d, #38e8ff);
+}
+
+html[data-theme='neon'] body {
+  background:
+    radial-gradient(60rem 30rem at 12% -12rem, rgb(198 255 61 / 16%), transparent 70%),
+    radial-gradient(60rem 30rem at 88% -12rem, rgb(56 232 255 / 18%), transparent 70%),
+    var(--color-bg);
+}
+
+html[data-theme='neon'] .site-header {
+  border-bottom-color: rgb(255 255 255 / 10%);
+}
+
+/* 站名走渐变字，带一圈光 */
+html[data-theme='neon'] .site-header__wordmark {
+  background: var(--brand-gradient);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgb(198 255 61 / 45%));
+}
+
+html[data-theme='neon'] .site-header__search {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 5%);
+}
+
+html[data-theme='neon'] .page-title::after {
+  width: 4rem;
+  background: var(--brand-gradient);
+  box-shadow: 0 0 14px rgb(198 255 61 / 70%);
+}
+
+html[data-theme='neon'] .btn--primary,
+html[data-theme='neon'] .btn--primary:hover {
+  color: #07070d;
+  box-shadow: 0 0 20px -4px rgb(198 255 61 / 70%);
+}
+
+/* 封面骨架下：封面常带一圈细白边，悬停时亮成青柠色的光 */
+html[data-theme='neon'][data-skeleton='cover'] .script-unit--card {
+  --cover-shadow: 0 0 0 1px rgb(255 255 255 / 14%);
+  --cover-glow: 0 0 0 1px var(--color-accent), 0 0 30px -4px rgb(198 255 61 / 65%);
+  --ov-bg: rgb(7 7 13 / 70%);
+  --ov-border: rgb(198 255 61 / 45%);
+}
+
+/* ── X · mochi · 柔软可爱：奶油粉底、草莓色、大圆角、白边贴纸 ── */
+html[data-theme='mochi'] {
+  color-scheme: light;
+  --color-bg: #fff4f6;
+  --color-surface: #ffffff;
+  --color-surface-muted: #fde8ee;
+  --color-text: #4b3a44;
+  --color-muted: #a28995;
+  --color-border: #f8d9e2;
+  --color-accent: #ef4f7d;
+  --color-accent-strong: #d33562;
+  --color-accent-2: #ff9a76;
+  --color-accent-tint: #ffe4ec;
+  --color-free: #1f9a74;
+  --color-free-border: #b2e9d6;
+  --color-free-tint: #e3f9f0;
+  --color-paid: #cf7d0b;
+  --color-paid-border: #f5d79f;
+  --color-paid-tint: #fef1d9;
+  --color-header: rgb(255 244 246 / 82%);
+  --shadow-sm: 0 4px 10px -4px rgb(239 79 125 / 20%), 0 1px 0 #fff inset;
+  --shadow-md: 0 14px 28px -12px rgb(239 79 125 / 38%), 0 2px 0 #fff inset;
+  --shadow-lg: 0 24px 48px -16px rgb(239 79 125 / 42%);
+  --radius: 18px;
+  --radius-lg: 24px;
+  /* 圆体：mac 上有 ui-rounded 和圆体的日文；Windows 没有自带圆体，退回系统字体，柔软感靠形状撑 */
+  --font-display: ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', system-ui, sans-serif;
+  --brand-gradient: linear-gradient(135deg, #ff7aa2, #ffb38a);
+}
+
+/* 粉底的波点，左上一团蜜桃、右上一团薄荷 */
+html[data-theme='mochi'] body {
+  background:
+    radial-gradient(rgb(239 79 125 / 9%) 1.4px, transparent 2px),
+    radial-gradient(50rem 24rem at 8% -8rem, rgb(255 154 118 / 30%), transparent 70%),
+    radial-gradient(50rem 24rem at 92% -8rem, rgb(89 207 163 / 24%), transparent 70%),
+    var(--color-bg);
+  background-size: 22px 22px, auto, auto, auto;
+}
+
+html[data-theme='mochi'] .site-header {
+  border-bottom: 0;
+}
+
+html[data-theme='mochi'] .site-header__mark {
+  border-radius: 50%;
+}
+
+html[data-theme='mochi'] .site-header__wordmark {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+html[data-theme='mochi'] .page-title::after {
+  height: 0.35rem;
+  background: var(--brand-gradient);
+}
+
+html[data-theme='mochi'] .btn {
+  border-radius: var(--radius-pill);
+}
+
+/* 封面骨架下：封面是一张白边贴纸，悬停层是一张粉白的圆角卡片 */
+html[data-theme='mochi'][data-skeleton='cover'] .script-unit--card {
+  --cover-shadow: 0 0 0 3px #fff, 0 8px 16px -6px rgb(239 79 125 / 45%);
+  --cover-glow: 0 0 0 3px #fff, 0 18px 30px -10px rgb(239 79 125 / 65%);
+  --ov-scrim: linear-gradient(to top, rgb(255 255 255 / 97%), rgb(255 255 255 / 90%) 60%, transparent);
+  --ov-bg: var(--color-bg);
+  --ov-border: var(--color-border);
+  --ov-text: var(--color-text);
+}
+
+/* ── 骨架 · cover · 封面为主 ── 跟配色无关，挂上 html[data-skeleton=cover] 才生效 ──
+   只动首页那面墙：封面 4:3 不裁切，下面只留标题和一行「作者 · 免费/付费」；脚本种类、来源链接、
+   去脚本页的按钮铺在封面上，悬停或键盘聚焦才出来。选条上的「骨架」按钮能给任何一套来回切。
+   DOM 一点没动。卡片改成网格，媒体卡和单元体拆开（display: contents），缩略图、种类、按钮、
+   标题、作者行各占一格：
+     行 1  封面的上半 + 脚本种类      行 2  封面的下半 + 按钮和来源链接
+     行 3  标题                      行 4  作者 · 免费/付费
+   缩略图跨着 1、2 两行，封面的高度就是它按 4:3 撑出来的；行 2 是定高的，所以余量只会落到行 1。
+   卡片被同行的高个儿拉高时，多出来的给标题行，封面区不跟着长。
+   整张卡是通的：标题那个链接的伪元素抻开盖住整张卡，封面点下去就是媒体页；悬停层里的链接
+   压在它上面。触屏没有悬停，悬停层不出。 */
+
+html[data-skeleton='cover'] .site-main:has(.script-list--grid) {
+  padding-block: 1.25rem 2.75rem;
+}
+
+html[data-skeleton='cover'] .site-main:has(.script-list--grid) .page-head {
+  margin-bottom: 1.1rem;
+}
+
+html[data-skeleton='cover'] .site-main:has(.script-list--grid) .page-title {
+  font-size: 1.4rem;
+}
+
+/* 1280 宽是 5 列；窄屏按 40vw 收，手机上两列 */
+html[data-skeleton='cover'] .script-list--grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 40vw), 1fr));
+  gap: 1.75rem 1rem;
+}
+
+html[data-skeleton='cover'] .script-unit--card {
+  --cover-shadow: var(--shadow-sm);
+  --cover-glow: var(--shadow-md);
+  /* 悬停层：封面下沿的一层暗幕，上面是玻璃 chip 和一个按钮。配色层可以整套换掉 */
+  --ov-scrim: linear-gradient(to top, rgb(0 0 0 / 84%), rgb(0 0 0 / 32%) 60%, transparent);
+  --ov-bg: rgb(14 14 16 / 70%);
+  --ov-border: rgb(255 255 255 / 18%);
+  --ov-text: #fff;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(4, auto);
+  grid-template-rows: auto 2.5rem minmax(2.3rem, 1fr) auto;
+  gap: 0.25rem;
+  align-items: center;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-skeleton='cover'] .script-unit--card:hover {
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+html[data-skeleton='cover'] .script-unit--card :is(
+    .script-unit__media,
+    .script-unit__body,
+    .script-unit__posts,
+    .script-unit__post
+  ) {
+  display: contents;
+}
+
+html[data-skeleton='cover'] .script-unit--card .script-unit__media .thumb {
+  position: relative;
+  grid-row: 1 / 3;
+  grid-column: 1 / -1;
+  align-self: start;
+  /* 首页卡片给缩略图写的是行内样式的 16 / 9，这里只能压过去 */
+  aspect-ratio: 4 / 3 !important;
+  border-radius: var(--radius);
+  box-shadow: var(--cover-shadow);
+}
+
+/* 封面下沿的暗幕，悬停时才显出来 */
+html[data-skeleton='cover'] .script-unit--card .thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ov-scrim);
+  opacity: 0;
+  transition: opacity 0.18s var(--ease);
+}
+
+html[data-skeleton='cover'] .script-unit--card .thumb__img {
+  transition: transform 0.4s var(--ease);
+}
+
+html[data-skeleton='cover'] .script-unit--card:hover .thumb__img {
+  transform: scale(1.05);
+}
+
+/* 脚本种类贴着封面顶上出来；种类多会折行，往下长，不碍事 */
+html[data-skeleton='cover'] .script-unit--card .script-unit__kinds {
+  position: relative;
+  grid-row: 1;
+  grid-column: 1 / -1;
+  align-self: start;
+  padding: 0.5rem 0.5rem 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-0.3rem);
+  transition:
+    opacity 0.18s var(--ease),
+    transform 0.18s var(--ease);
+}
+
+html[data-skeleton='cover'] .script-unit--card .script-unit__kinds .badge {
+  border-color: var(--ov-border);
+  background: var(--ov-bg);
+  color: var(--ov-text);
+  backdrop-filter: blur(8px);
+}
+
+/* 来源链接和「去脚本页」都在行 2：按钮占满第一列，来源链接排在右边 */
+html[data-skeleton='cover'] .script-unit--card :is(.script-unit__post-link, .script-unit__page) {
+  position: relative;
+  /* 压在抻开的那层链接上面，才点得到 */
+  z-index: 2;
+  grid-row: 2;
+  align-self: end;
+  margin-bottom: 0.55rem;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(0.3rem);
+  transition:
+    opacity 0.18s var(--ease),
+    transform 0.18s var(--ease);
+}
+
+html[data-skeleton='cover'] .script-unit--card .script-unit__post-link {
+  /* 列号要写死：自动排位不肯和跨满这一行的封面重叠，会把它挤到网格外面去 */
+  grid-column: 2;
+  justify-self: start;
+  margin-right: 0.5rem;
+  padding: 0.14rem 0.5rem;
+  border-color: var(--ov-border);
+  background: var(--ov-bg);
+  color: var(--ov-text);
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+
+/* 一个单元不止一个来源帖时往右排；网格一共留了四格 */
+html[data-skeleton='cover'] .script-unit--card .script-unit__post:nth-child(2) .script-unit__post-link {
+  grid-column: 3;
+}
+
+html[data-skeleton='cover'] .script-unit--card .script-unit__post:nth-child(3) .script-unit__post-link {
+  grid-column: 4;
+}
+
+html[data-skeleton='cover'] .script-unit--card .script-unit__post:nth-child(4) .script-unit__post-link {
+  grid-column: 5;
+}
+
+html[data-skeleton='cover'] .script-unit--card .script-unit__page {
+  grid-column: 1;
+  justify-self: stretch;
+  justify-content: center;
+  margin: 0 0.25rem 0.5rem 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border-color: transparent;
+  background: var(--ov-cta-bg, var(--color-accent));
+  /* 按钮的字用页面底色：各套的强调色本来就是冲着底色调的，明暗都对得上 */
+  color: var(--ov-cta-text, var(--color-bg));
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+html[data-skeleton='cover'] .script-unit--card .script-unit__page:hover {
+  border-color: transparent;
+  color: var(--ov-cta-text, var(--color-bg));
+  filter: brightness(1.08);
+}
+
+html[data-skeleton='cover'] .script-unit--card:is(:hover, :focus-within) :is(
+    .script-unit__kinds,
+    .script-unit__post-link,
+    .script-unit__page
+  ) {
+  opacity: 1;
+  transform: none;
+}
+
+html[data-skeleton='cover'] .script-unit--card:is(:hover, :focus-within) :is(
+    .script-unit__post-link,
+    .script-unit__page
+  ) {
+  pointer-events: auto;
+}
+
+html[data-skeleton='cover'] .script-unit--card:is(:hover, :focus-within) .thumb::after {
+  opacity: 1;
+}
+
+html[data-skeleton='cover'] .script-unit--card:hover .script-unit__media .thumb {
+  box-shadow: var(--cover-glow);
+}
+
+html[data-skeleton='cover'] .script-unit--card .media-card__title {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  align-self: start;
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+}
+
+/* 标题的链接抻开盖住整张卡：封面、空白处点下去都是媒体页 */
+html[data-skeleton='cover'] .script-unit--card .media-card__title a::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* 媒体的类型、社团、tag 和日期卡片上不出，详情页都有 */
+html[data-skeleton='cover'] .script-unit--card :is(.media-card__meta, .tag-list, .script-unit__date) {
+  display: none;
+}
+
+html[data-skeleton='cover'] .script-unit--card .script-unit__head {
+  grid-row: 4;
+  grid-column: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  color: var(--color-muted);
+}
+
+html[data-skeleton='cover'] .script-unit--card .script-unit__avatar {
+  width: 1.15rem;
+  height: 1.15rem;
+  font-size: 0.6rem;
+}
+
+html[data-skeleton='cover'] .script-unit--card .script-unit__by {
+  min-width: 0;
+  overflow: hidden;
+  /* 「by」不显了，头像已经说明这是作者；读屏软件照样读得到 */
+  font-size: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+html[data-skeleton='cover'] .script-unit--card .script-unit__creator {
+  position: relative;
+  z-index: 2;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+/* 免费/付费靠到作者行的右端，保持自己的宽度 */
+html[data-skeleton='cover'] .script-unit--card .script-unit__post .badge--free,
+html[data-skeleton='cover'] .script-unit--card .script-unit__post .badge--paid {
+  grid-row: 4;
+  justify-self: end;
+  padding: 0.05rem 0.45rem;
+  font-size: 0.66rem;
+}
+
+@media (hover: none) {
+  html[data-skeleton='cover'] .script-unit--card :is(.script-unit__kinds, .script-unit__post-link, .script-unit__page) {
+    display: none;
+  }
+}
+
 /* ── 选择条（试衣间自己的外壳，固定配色不跟主题走） ── */
 .theme-bar {
   position: fixed;
   bottom: 0.9rem;
   left: 50%;
+  /* 只写了 left: 50% 时整条是从屏幕中线往右铺的，要再挪回自己的一半 */
+  transform: translateX(-50%);
   z-index: 100;
   display: flex;
   flex-wrap: wrap;
@@ -871,5 +1433,16 @@ html[data-theme='ice'] .site-header__wordmark {
 
 .theme-bar__quit:hover {
   border-color: transparent;
+  color: #ffffff;
+}
+
+/* 第二组的小标题、骨架按钮，前面留一点空，和上一组分开 */
+.theme-bar__btn + .theme-bar__label,
+.theme-bar__label + .theme-bar__skeleton {
+  margin-left: 0.6rem;
+}
+
+.theme-bar__skeleton {
+  border-color: #6b7386;
   color: #ffffff;
 }
