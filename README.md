@@ -120,6 +120,8 @@ set -a; source <(tr -d '\r' < .env); set +a
 (cd backend && go run ./cmd/seedthumbs)
 ```
 
+默认造的是两层色块的占位图。评界面风格时可以换成替身封面：在上面那条命令的末尾加 `-style standin`。它是按真实封面的统计造的抽象图（偏亮的粉调、4:3、标题在上或在下），没有人物。去掉参数重跑，或者重跑 `dev-db.sh`，就换回两层色块。图床的响应带一年期的 `immutable` 缓存，同一个 key 被新图覆盖后，看过的浏览器不会自己换图：换完样式在 DevTools 的 Network 里勾上 Disable cache 再刷新，或者清掉 `127.0.0.1:8090` 的站点数据。
+
 它会清库，所以只认本机地址的 `DATABASE_URL`。
 
 数据库只绑 `127.0.0.1:5434`，数据放在 docker volume 里，容器停了、删了都还在。要连数据一起清掉是 `docker compose down -v`，之后重跑 `dev-db.sh`。
