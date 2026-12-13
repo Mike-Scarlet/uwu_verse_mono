@@ -65,9 +65,8 @@ const subheadTag = computed(() => (titleTag.value === 'h1' ? 'h2' : 'h3'))
     </div>
 
     <section v-if="scriptUnits" class="media-block__section">
-      <component :is="subheadTag" class="media-block__subhead">
-        Scripts <span class="media-block__count">({{ scriptUnits.length }})</span>
-      </component>
+      <!-- 不带计数（站长 2026-12-13 拍板）：没必要向外暴露一部作品总共挂了多少脚本 -->
+      <component :is="subheadTag" class="media-block__subhead">Scripts</component>
       <slot name="scope" />
       <p v-if="scriptUnits.length === 0" class="empty-note">No scripts yet.</p>
       <ol v-else class="script-list">
@@ -159,12 +158,6 @@ const subheadTag = computed(() => (titleTag.value === 'h1' ? 'h2' : 'h3'))
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-}
-
-.media-block__count {
-  color: var(--color-muted);
-  font-size: 0.85em;
-  font-weight: 500;
 }
 
 .media-block__downloads {
