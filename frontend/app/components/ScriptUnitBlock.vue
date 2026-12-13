@@ -8,13 +8,17 @@ import type { ScriptUnitBlock } from '~/generated/api'
 // heading：块里那行标题用什么标签，跟着所在页面的层级走
 // layout：row 是横排（详情页、媒体页的列表里用），card 是首页封面墙用的竖排卡片
 // （墙的网格和悬停层都在 main.css 的「首页的封面墙」那一段，这里只管撑满格子）
-defineProps<{
+const props = defineProps<{
   unit: ScriptUnitBlock
   showMedia?: boolean
   showLink?: boolean
   heading?: 'h2' | 'h3'
   layout?: 'row' | 'card'
 }>()
+
+// 头像只剩横排（详情页）在用：脚本作者的首字母。封面墙的两行作者换成了角色图标
+// （users = 社团、pen = 脚本作者），见 main.css 的「首页的封面墙」
+const avatarInitial = computed(() => props.unit.script_creator.name.charAt(0).toUpperCase())
 </script>
 
 <template>
@@ -22,9 +26,23 @@ defineProps<{
     <MediaCard v-if="showMedia" :media="unit.media" class="script-unit__media" :flat="layout === 'card'" />
     <div class="script-unit__body">
       <div class="script-unit__head">
-        <span class="script-unit__avatar" aria-hidden="true">{{ unit.script_creator.name.charAt(0).toUpperCase() }}</span>
+        <!-- 头像（横排）和社团捆成一组：卡片（封面墙）上他们占一行，脚本作者另起一行
+             （摆法归墙的 CSS）；横排里这层包装是 display: contents，看不见。
+             墙上两行各带角色图标：users 表示社团（媒体作者）、pen 表示脚本作者 -->
+        <span class="script-unit__who">
+          <span v-if="layout !== 'card'" class="script-unit__avatar" aria-hidden="true">{{ avatarInitial }}</span>
+          <AppIcon v-if="layout === 'card'" name="users" :size="13" class="script-unit__role" />
+          <NuxtLink
+            v-if="layout === 'card'"
+            :to="`/media_creator/${unit.media.media_creator.id}`"
+            class="script-unit__circle"
+          >
+            {{ unit.media.media_creator.name }}
+          </NuxtLink>
+        </span>
         <component :is="heading ?? 'h3'" class="script-unit__by">
-          by
+          <span class="script-unit__by-label">by</span>
+          <AppIcon v-if="layout === 'card'" name="pen" :size="13" class="script-unit__role" />
           <NuxtLink :to="`/script_creator/${unit.script_creator.id}`" class="script-unit__creator">
             {{ unit.script_creator.name }}
           </NuxtLink>
@@ -128,6 +146,31 @@ defineProps<{
 
 .script-unit__creator:hover {
   color: var(--color-accent);
+}
+
+/* 社团（封面墙作者行的主位）：名字可长，挤压时先自己截断，别把后面的脚本作者挤没 */
+.script-unit__circle {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.script-unit__circle:hover {
+  color: var(--color-accent);
+}
+
+/* 头像（横排）+ 社团的包装：横排里透明（display: contents），封面墙上变成作者第一行 */
+.script-unit__who {
+  display: contents;
+}
+
+/* 角色图标（封面墙的两行作者）：users=社团、pen=脚本作者，只当个记号，别抢名字的戏 */
+.script-unit__role {
+  color: var(--color-muted);
 }
 
 .script-unit__date {

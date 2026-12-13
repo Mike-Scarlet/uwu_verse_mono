@@ -465,14 +465,16 @@ img {
 }
 
 /* ── 首页的封面墙（2026-12-13 定稿：封面为主） ──
-   首页的卡片重排成封面为主：封面 4:3 不裁切，下面只留标题和一行「作者 · 免费/付费」；
-   脚本种类、来源链接、去脚本页的按钮铺在封面上，悬停或键盘聚焦才出来。
+   首页的卡片重排成封面为主：封面 4:3 不裁切，下面只留标题和两行作者——社团一行、脚本作者
+   一行，各带角色图标（users=社团 / pen=脚本作者）——再加免费/付费；脚本种类、来源链接、
+   去脚本页的按钮铺在封面上，悬停或键盘聚焦才出来。
    这一节跨了三个组件的 DOM（ScriptUnitBlock 的卡、MediaCard 的标题、MediaThumb 的封面），
    拆进任何一家 scoped 里都看不出整面墙，所以住在这里，靠 .site-main:has(.script-list--grid)
    圈定只有首页那面墙才吃它——详情页的列表还是横排的 .script-unit--row。
    卡片改成网格，媒体卡和单元体拆开（display: contents），缩略图、种类、按钮、标题、作者行各占一格：
      行 1  封面的上半 + 脚本种类      行 2  封面的下半 + 按钮和来源链接
-     行 3  标题                      行 4  作者 · 免费/付费
+     行 3  标题                      行 4  社团（users 图标）
+                                      行 5  脚本作者（pen 图标）· 免费/付费
    缩略图跨着 1、2 两行，封面的高度就是它按 4:3 撑出来的；行 2 是定高的，所以余量只会落到行 1。
    卡片被同行的高个儿拉高时，多出来的给标题行，封面区不跟着长。
    整张卡是通的：标题那个链接的伪元素抻开盖住整张卡，封面点下去就是媒体页；悬停层里的链接
@@ -499,7 +501,7 @@ img {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(4, auto);
-  grid-template-rows: auto 2.5rem minmax(2.3rem, 1fr) auto;
+  grid-template-rows: auto 2.5rem minmax(2.3rem, 1fr) auto auto;
   gap: 0.25rem;
   align-items: center;
   border: 0;
@@ -507,10 +509,11 @@ img {
   box-shadow: none;
 }
 
-/* 媒体卡和单元体退场，孩子们直接进卡片的网格 */
+/* 媒体卡、单元体和作者行的头退场，孩子们直接进卡片的网格 */
 .site-main:has(.script-list--grid) .script-unit--card :is(
     .script-unit__media,
     .script-unit__body,
+    .script-unit__head,
     .script-unit__posts,
     .script-unit__post
   ) {
@@ -668,46 +671,62 @@ img {
   z-index: 1;
 }
 
-/* 媒体的类型、社团、tag 和日期卡片上不出，详情页都有 */
+/* 媒体的类型、tag、日期和它自带的社团链接卡片上不出——社团由单元头的作者行出，别重复；详情页都有 */
 .site-main:has(.script-list--grid) .script-unit--card :is(.media-card__meta, .tag-list, .script-unit__date) {
   display: none;
 }
 
-.site-main:has(.script-list--grid) .script-unit--card .script-unit__head {
+/* 作者拆两行：社团带 users 图标占行 4，脚本作者带 pen 图标另起一行（行 5）。
+   两行同款图标加同款间距，名字自己就对齐了 */
+.site-main:has(.script-list--grid) .script-unit--card .script-unit__who {
+  display: flex;
   grid-row: 4;
   grid-column: 1;
+  align-items: center;
   min-width: 0;
-  flex-wrap: nowrap;
   gap: 0.35rem;
   color: var(--color-muted);
 }
 
-.site-main:has(.script-list--grid) .script-unit--card .script-unit__avatar {
-  width: 1.15rem;
-  height: 1.15rem;
-  font-size: 0.6rem;
+.site-main:has(.script-list--grid) .script-unit--card .script-unit__by {
+  display: flex;
+  grid-row: 5;
+  grid-column: 1;
+  align-items: center;
+  min-width: 0;
+  gap: 0.35rem;
+  overflow: hidden;
+  /* 「by」不显了（图标已经说明这是谁）；读屏软件照样读得到 */
+  font-size: 0;
 }
 
-.site-main:has(.script-list--grid) .script-unit--card .script-unit__by {
-  min-width: 0;
-  overflow: hidden;
-  /* 「by」不显了，头像已经说明这是作者；读屏软件照样读得到 */
-  font-size: 0;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+/* 文字节点不匿成 item 占宽度，图标才和上一行对得齐 */
+.site-main:has(.script-list--grid) .script-unit--card .script-unit__by-label {
+  display: none;
+}
+
+/* 作者行的主位是社团（作品的作者），字色比脚本作者重一档；名字超宽自己截断 */
+.site-main:has(.script-list--grid) .script-unit--card .script-unit__circle {
+  position: relative;
+  z-index: 2;
+  flex: 0 1 auto;
 }
 
 .site-main:has(.script-list--grid) .script-unit--card .script-unit__creator {
   position: relative;
   z-index: 2;
+  min-width: 0;
+  overflow: hidden;
   font-size: 0.75rem;
+  white-space: nowrap;
   color: var(--color-muted);
+  text-overflow: ellipsis;
 }
 
-/* 免费/付费靠到作者行的右端，保持自己的宽度 */
+/* 免费/付费是脚本侧的信息，跟到脚本作者那行的右端，保持自己的宽度 */
 .site-main:has(.script-list--grid) .script-unit--card .script-unit__post .badge--free,
 .site-main:has(.script-list--grid) .script-unit--card .script-unit__post .badge--paid {
-  grid-row: 4;
+  grid-row: 5;
   justify-self: end;
   padding: 0.05rem 0.45rem;
   font-size: 0.66rem;
