@@ -134,8 +134,8 @@ defineProps<{
   place-items: center;
   width: 1.6rem;
   height: 1.6rem;
-  border-radius: 999px;
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-2));
+  border-radius: var(--radius-pill);
+  background: var(--brand-gradient);
   color: #fff;
   font-size: 0.75rem;
   font-weight: 800;
@@ -189,7 +189,7 @@ defineProps<{
   gap: 0.3rem;
   padding: 0.18rem 0.6rem;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-text);
   font-size: 0.78rem;
@@ -211,7 +211,7 @@ defineProps<{
   align-self: flex-start;
   padding: 0.28rem 0.8rem;
   border: 1px solid color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-accent-tint);
   color: var(--color-accent);
   font-size: 0.78rem;

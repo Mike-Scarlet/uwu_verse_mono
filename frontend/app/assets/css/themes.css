@@ -1,0 +1,564 @@
+/*
+ * 主题试衣间（2026-12-13 选型用）：11 套候选视觉，全部是 token 覆盖 + 每套几笔签名小动作。
+ * 选择条在 plugins/theme-preview.client.ts（?themes=1 开）。定稿后删掉落选的主题块，
+ * 中标的那套并进 main.css 的 :root，这个文件整个退役。
+ * 覆盖规则都带 html[data-theme=…] 前缀：比组件 scoped 样式（.x[data-v-…]）高一级，压得住。
+ */
+
+/* ── A · 默认：紫粉渐变（main.css 里的原样） ── 不挂 data-theme 就是它 */
+
+/* ── B · vhs · 录像带租赁店 1988：深炭、磁带粉、跟踪青、扫描线 ── */
+html[data-theme='vhs'] {
+  color-scheme: dark;
+  --color-bg: #16121a;
+  --color-surface: #201a28;
+  --color-surface-muted: #2b2334;
+  --color-text: #eae1cf;
+  --color-muted: #a89e8c;
+  --color-border: #3c3248;
+  --color-accent: #ff6ec7;
+  --color-accent-strong: #ff92d7;
+  --color-accent-2: #4fd6c7;
+  --color-accent-tint: #3c2040;
+  --color-free: #5ad69d;
+  --color-free-border: #2c5a45;
+  --color-free-tint: #16291f;
+  --color-paid: #ffb454;
+  --color-paid-border: #5d4a26;
+  --color-paid-tint: #2e2414;
+  --color-header: rgb(22 18 26 / 85%);
+  --shadow-sm: 0 2px 0 rgb(0 0 0 / 45%);
+  --shadow-md: 0 10px 24px -12px rgb(0 0 0 / 65%);
+  --shadow-lg: 0 16px 36px -16px rgb(0 0 0 / 75%);
+  --radius: 4px;
+  --radius-lg: 6px;
+  --brand-gradient: linear-gradient(135deg, #ff6ec7, #4fd6c7);
+}
+
+html[data-theme='vhs'] body {
+  background:
+    radial-gradient(100rem 32rem at 50% -14rem, rgb(255 110 199 / 9%), transparent 70%),
+    var(--color-bg);
+}
+
+/* 录像带的扫描线：盖在内容上但不挡点击 */
+html[data-theme='vhs'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgb(0 0 0 / 13%) 0 1px, transparent 1px 3px);
+}
+
+html[data-theme='vhs'] .site-header__wordmark {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* ── C · mcm · 中古广告（50s 现代主义）：奶油纸、芥末橘、原子点阵 ── */
+html[data-theme='mcm'] {
+  color-scheme: light;
+  --color-bg: #f1e9d6;
+  --color-surface: #faf5e7;
+  --color-surface-muted: #e7ddc4;
+  --color-text: #2e2a22;
+  --color-muted: #6f654f;
+  --color-border: #d6c9a6;
+  --color-accent: #d96f32;
+  --color-accent-strong: #b9561f;
+  --color-accent-2: #3a7d6c;
+  --color-accent-tint: #f3e2cb;
+  --color-free: #3d7d46;
+  --color-free-border: #a9ccb0;
+  --color-free-tint: #e2f0e2;
+  --color-paid: #a8780f;
+  --color-paid-border: #e0cd92;
+  --color-paid-tint: #f6ecd2;
+  --color-header: rgb(250 245 231 / 86%);
+  --shadow-sm: 3px 3px 0 rgb(46 42 34 / 12%);
+  --shadow-md: 5px 5px 0 rgb(46 42 34 / 16%);
+  --shadow-lg: 8px 8px 0 rgb(46 42 34 / 18%);
+  --radius: 12px;
+  --radius-lg: 18px;
+  --brand-gradient: linear-gradient(135deg, #d96f32, #d9a521);
+}
+
+html[data-theme='mcm'] body {
+  /* 原子时代的点阵桌布 */
+  background:
+    radial-gradient(rgb(46 42 34 / 5%) 1px, transparent 1.5px),
+    radial-gradient(100rem 32rem at 50% -14rem, rgb(217 111 50 / 10%), transparent 70%),
+    var(--color-bg);
+  background-size: 18px 18px, auto, auto;
+}
+
+/* ── D · aero · 水晶气泡（Frutiger Aero）：天光、玻璃卡、绿蓝高光 ── */
+html[data-theme='aero'] {
+  color-scheme: light;
+  --color-bg: #dff0f6;
+  --color-surface: rgb(255 255 255 / 72%);
+  --color-surface-muted: rgb(226 242 236 / 85%);
+  --color-text: #12333d;
+  --color-muted: #48707c;
+  --color-border: rgb(255 255 255 / 95%);
+  --color-accent: #18a05c;
+  --color-accent-strong: #0f824a;
+  --color-accent-2: #1a8fd6;
+  --color-accent-tint: #dcf3e6;
+  --color-free: #0f8a4a;
+  --color-free-border: #a4d9bd;
+  --color-free-tint: #ddf2e5;
+  --color-paid: #1a8fd6;
+  --color-paid-border: #a4cdeb;
+  --color-paid-tint: #ddeefb;
+  --color-header: rgb(240 250 252 / 70%);
+  --shadow-sm: 0 4px 14px -8px rgb(20 120 160 / 35%);
+  --shadow-md: 0 12px 30px -14px rgb(20 120 160 / 45%);
+  --shadow-lg: 0 18px 44px -18px rgb(20 120 160 / 55%);
+  --radius: 16px;
+  --radius-lg: 22px;
+  --brand-gradient: linear-gradient(135deg, #18a05c, #1a8fd6);
+}
+
+html[data-theme='aero'] body {
+  background:
+    radial-gradient(60rem 26rem at 20% -8rem, rgb(255 255 255 / 90%), transparent 65%),
+    linear-gradient(to bottom, #d8eef8, #e4f5e4 55%, #dff0f6),
+    var(--color-bg);
+}
+
+/* 卡片变成真正的玻璃：半透表面 + 背后模糊 */
+html[data-theme='aero'] .media-card,
+html[data-theme='aero'] .script-unit,
+html[data-theme='aero'] .media-block__head,
+html[data-theme='aero'] .creator-page__head,
+html[data-theme='aero'] .error-page,
+html[data-theme='aero'] .creator-links__link,
+html[data-theme='aero'] .script-unit__post-link {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* ── E · catalog · 复古目录：米纸、衬线、印章红、细线 ── */
+html[data-theme='catalog'] {
+  color-scheme: light;
+  --color-bg: #f2ebda;
+  --color-surface: #faf4e5;
+  --color-surface-muted: #e8dfc9;
+  --color-text: #33302a;
+  --color-muted: #7c7361;
+  --color-border: #cfc2a5;
+  --color-accent: #b3382c;
+  --color-accent-strong: #92281d;
+  --color-accent-2: #3f5a8f;
+  --color-accent-tint: #eedfce;
+  --color-free: #3d6d40;
+  --color-free-border: #aec6a4;
+  --color-free-tint: #e4eee0;
+  --color-paid: #96690c;
+  --color-paid-border: #dcc98e;
+  --color-paid-tint: #f3e9cf;
+  --color-header: rgb(250 244 229 / 88%);
+  --shadow-sm: none;
+  --shadow-md: 0 6px 18px -10px rgb(51 48 42 / 25%);
+  --shadow-lg: 0 10px 26px -12px rgb(51 48 42 / 30%);
+  --radius: 2px;
+  --radius-lg: 4px;
+  --radius-pill: 2px;
+  --font-display: Georgia, 'Times New Roman', 'Noto Serif', 'Noto Serif SC', serif;
+  --brand-gradient: linear-gradient(135deg, #b3382c, #b3382c);
+}
+
+html[data-theme='catalog'] body {
+  /* 纸张纤维：两道极淡的直纹 */
+  background:
+    repeating-linear-gradient(0deg, rgb(51 48 42 / 2.5%) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(51 48 42 / 2%) 0 1px, transparent 1px 4px),
+    var(--color-bg);
+}
+
+/* ── F · riso · 油印 Zine：荧光粉叠蓝、硬纸、错版 ── */
+html[data-theme='riso'] {
+  color-scheme: light;
+  --color-bg: #fffdf4;
+  --color-surface: #fffef9;
+  --color-surface-muted: #f0eee0;
+  --color-text: #1a1a2e;
+  --color-muted: #5d5d74;
+  --color-border: #1a1a2e;
+  --color-accent: #ff48b0;
+  --color-accent-strong: #e02a92;
+  --color-accent-2: #0078bf;
+  --color-accent-tint: #ffe0f3;
+  --color-free: #0078bf;
+  --color-free-border: #9ccbe8;
+  --color-free-tint: #e2f1fa;
+  --color-paid: #d9741d;
+  --color-paid-border: #ecc79a;
+  --color-paid-tint: #faeedd;
+  --color-header: rgb(255 253 244 / 88%);
+  --shadow-sm: 3px 3px 0 rgb(0 120 191 / 30%);
+  --shadow-md: 5px 5px 0 rgb(0 120 191 / 35%);
+  --shadow-lg: 7px 7px 0 rgb(0 120 191 / 40%);
+  --radius: 3px;
+  --radius-lg: 6px;
+  --radius-pill: 4px;
+  --brand-gradient: linear-gradient(135deg, #ff48b0, #0078bf);
+}
+
+/* 错版：粉色标题划线带一层蓝色重影 */
+html[data-theme='riso'] .page-title::after {
+  box-shadow: 3px 3px 0 rgb(0 120 191 / 50%);
+}
+
+html[data-theme='riso'] body {
+  background:
+    radial-gradient(rgb(26 26 46 / 3.5%) 1px, transparent 1.5px),
+    var(--color-bg);
+  background-size: 5px 5px, auto;
+}
+
+/* ── G · wafu · 和风：和纸、墨、朱印、明朝体 ── */
+html[data-theme='wafu'] {
+  color-scheme: light;
+  --color-bg: #f5f0e5;
+  --color-surface: #fbf7ed;
+  --color-surface-muted: #eae2cf;
+  --color-text: #26231c;
+  --color-muted: #6f6759;
+  --color-border: #d8ceba;
+  --color-accent: #b3272e;
+  --color-accent-strong: #8e1f25;
+  --color-accent-2: #9a7b32;
+  --color-accent-tint: #f2e2d6;
+  --color-free: #3d6d40;
+  --color-free-border: #aec6a4;
+  --color-free-tint: #e4eee0;
+  --color-paid: #9a7b32;
+  --color-paid-border: #d6c491;
+  --color-paid-tint: #f2ead2;
+  --color-header: rgb(251 247 237 / 88%);
+  --shadow-sm: none;
+  --shadow-md: 0 8px 20px -12px rgb(38 35 28 / 30%);
+  --shadow-lg: 0 12px 28px -14px rgb(38 35 28 / 35%);
+  --radius: 3px;
+  --radius-lg: 6px;
+  --radius-pill: 3px;
+  --font-display: 'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif JP', 'Noto Serif', Georgia, serif;
+  --brand-gradient: linear-gradient(135deg, #b3272e, #b3272e);
+}
+
+html[data-theme='wafu'] body {
+  background:
+    repeating-linear-gradient(0deg, rgb(38 35 28 / 2%) 0 1px, transparent 1px 4px),
+    var(--color-bg);
+}
+
+/* 朱印代替圆角渐变方块 */
+html[data-theme='wafu'] .site-header__mark {
+  border-radius: 2px;
+}
+
+html[data-theme='wafu'] .site-header__wordmark {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+/* ── H · terminal · 终端：磷光绿、等宽、ASCII 虚线 ── */
+html[data-theme='terminal'] {
+  color-scheme: dark;
+  --color-bg: #0b100b;
+  --color-surface: #111711;
+  --color-surface-muted: #1a231a;
+  --color-text: #b7e6b7;
+  --color-muted: #619261;
+  --color-border: #24402a;
+  --color-accent: #3fe05f;
+  --color-accent-strong: #86f09b;
+  --color-accent-2: #e0c341;
+  --color-accent-tint: #14290f;
+  --color-free: #3fe05f;
+  --color-free-border: #2a5233;
+  --color-free-tint: #132614;
+  --color-paid: #e0c341;
+  --color-paid-border: #5e5222;
+  --color-paid-tint: #262108;
+  --color-header: rgb(11 16 11 / 90%);
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --radius: 0;
+  --radius-lg: 0;
+  --radius-pill: 0;
+  --font-body: var(--font-mono);
+  --font-display: var(--font-mono);
+  --brand-gradient: linear-gradient(135deg, #3fe05f, #3fe05f);
+}
+
+html[data-theme='terminal'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgb(63 224 95 / 3.5%) 0 1px, transparent 1px 4px);
+}
+
+html[data-theme='terminal'] a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ASCII 味：徽章虚线框 */
+html[data-theme='terminal'] .badge,
+html[data-theme='terminal'] .tag {
+  border-style: dashed;
+}
+
+html[data-theme='terminal'] .site-header__wordmark {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+/* ── I · store · 密集货架（业界原生）：白底、橙 CTA、高密度 ── */
+html[data-theme='store'] {
+  color-scheme: light;
+  --color-bg: #f6f6f7;
+  --color-surface: #ffffff;
+  --color-surface-muted: #ececef;
+  --color-text: #1a2233;
+  --color-muted: #5a6372;
+  --color-border: #d9dde3;
+  --color-accent: #f25d00;
+  --color-accent-strong: #cf4d00;
+  --color-accent-2: #0a5bd3;
+  --color-accent-tint: #ffe8d2;
+  --color-free: #0a8a3a;
+  --color-free-border: #a8d3b5;
+  --color-free-tint: #e1f2e6;
+  --color-paid: #96690c;
+  --color-paid-border: #dcc98e;
+  --color-paid-tint: #f3e9cf;
+  --color-header: rgb(255 255 255 / 92%);
+  --shadow-sm: 0 1px 3px rgb(26 34 51 / 10%);
+  --shadow-md: 0 6px 16px -8px rgb(26 34 51 / 22%);
+  --shadow-lg: 0 10px 24px -10px rgb(26 34 51 / 28%);
+  --radius: 4px;
+  --radius-lg: 6px;
+  --radius-pill: 4px;
+  --brand-gradient: linear-gradient(135deg, #f25d00, #f25d00);
+}
+
+/* 密度：整体小一号、网格更紧、卡片更薄 */
+html[data-theme='store'] body {
+  font-size: 0.875rem;
+}
+
+html[data-theme='store'] .site-header__inner {
+  height: 3rem;
+}
+
+html[data-theme='store'] .card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.8rem;
+}
+
+html[data-theme='store'] .script-list--grid {
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.9rem;
+}
+
+html[data-theme='store'] .media-card {
+  gap: 0.4rem;
+  padding: 0.5rem;
+}
+
+html[data-theme='store'] .media-block__head {
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  padding: 1rem;
+}
+
+/* ── J · brutal · 粗野主义：粗黑边、硬阴影、电蓝、方块 ── */
+html[data-theme='brutal'] {
+  color-scheme: light;
+  --color-bg: #f7f3ea;
+  --color-surface: #ffffff;
+  --color-surface-muted: #ece7da;
+  --color-text: #111111;
+  --color-muted: #4a4a4a;
+  --color-border: #111111;
+  --color-accent: #2b50ff;
+  --color-accent-strong: #1d3ad1;
+  --color-accent-2: #ff6b35;
+  --color-accent-tint: #e0e6ff;
+  --color-free: #0a8a3a;
+  --color-free-border: #111111;
+  --color-free-tint: #d9f2e0;
+  --color-paid: #d97706;
+  --color-paid-border: #111111;
+  --color-paid-tint: #fdecc8;
+  --color-header: rgb(247 243 234 / 92%);
+  --shadow-sm: 3px 3px 0 #111111;
+  --shadow-md: 5px 5px 0 #111111;
+  --shadow-lg: 7px 7px 0 #111111;
+  --radius: 0;
+  --radius-lg: 0;
+  --radius-pill: 0;
+  --brand-gradient: linear-gradient(135deg, #2b50ff, #2b50ff);
+}
+
+html[data-theme='brutal'] h1,
+html[data-theme='brutal'] h2,
+html[data-theme='brutal'] h3 {
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+html[data-theme='brutal'] .site-header__wordmark {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ── K · swiss · 瑞士国际主义：网格、黑白、一抹红、零装饰 ── */
+html[data-theme='swiss'] {
+  color-scheme: light;
+  --color-bg: #f4f4f2;
+  --color-surface: #ffffff;
+  --color-surface-muted: #e9e9e6;
+  --color-text: #101013;
+  --color-muted: #58585e;
+  --color-border: #d4d4d0;
+  --color-accent: #e30613;
+  --color-accent-strong: #bd0510;
+  --color-accent-2: #101013;
+  --color-accent-tint: #fbe4e5;
+  --color-free: #0a7a36;
+  --color-free-border: #a8c9b0;
+  --color-free-tint: #e2efe4;
+  --color-paid: #8a6200;
+  --color-paid-border: #d3c186;
+  --color-paid-tint: #efe6cd;
+  --color-header: rgb(244 244 242 / 90%);
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --radius: 0;
+  --radius-lg: 0;
+  --radius-pill: 0;
+  --brand-gradient: linear-gradient(135deg, #e30613, #e30613);
+}
+
+html[data-theme='swiss'] .site-header {
+  border-bottom: 2px solid var(--color-text);
+}
+
+html[data-theme='swiss'] h1 {
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+
+/* ── L · collector · 蓝光收藏家书房：深炭胡桃、金箔、衬线 ── */
+html[data-theme='collector'] {
+  color-scheme: dark;
+  --color-bg: #171310;
+  --color-surface: #231d17;
+  --color-surface-muted: #302822;
+  --color-text: #eadfcb;
+  --color-muted: #a3947e;
+  --color-border: #3e342b;
+  --color-accent: #c9a227;
+  --color-accent-strong: #e0b840;
+  --color-accent-2: #a45d3c;
+  --color-accent-tint: #2e2617;
+  --color-free: #7dbb6a;
+  --color-free-border: #3c5233;
+  --color-free-tint: #1d2b18;
+  --color-paid: #c9a227;
+  --color-paid-border: #57491f;
+  --color-paid-tint: #292214;
+  --color-header: rgb(23 19 16 / 88%);
+  --shadow-sm: 0 2px 0 rgb(0 0 0 / 40%);
+  --shadow-md: 0 12px 28px -14px rgb(0 0 0 / 60%);
+  --shadow-lg: 0 18px 40px -18px rgb(0 0 0 / 70%);
+  --radius: 6px;
+  --radius-lg: 10px;
+  --font-display: Georgia, 'Times New Roman', 'Noto Serif', 'Noto Serif SC', serif;
+  --brand-gradient: linear-gradient(135deg, #c9a227, #a45d3c);
+}
+
+html[data-theme='collector'] body {
+  background:
+    radial-gradient(120rem 50rem at 50% -20%, rgb(201 162 39 / 6%), transparent 60%),
+    radial-gradient(140% 120% at 50% 50%, transparent 60%, rgb(0 0 0 / 35%)),
+    var(--color-bg);
+}
+
+html[data-theme='collector'] .site-header__wordmark {
+  font-family: var(--font-display);
+  letter-spacing: 0.03em;
+}
+
+/* ── 选择条（试衣间自己的外壳，固定配色不跟主题走） ── */
+.theme-bar {
+  position: fixed;
+  bottom: 0.9rem;
+  left: 50%;
+  z-index: 100;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  max-width: min(94vw, 62rem);
+  padding: 0.45rem 0.6rem;
+  border-radius: 14px;
+  background: rgb(17 19 26 / 92%);
+  color: #e7e9f0;
+  box-shadow: 0 12px 32px -12px rgb(0 0 0 / 55%);
+  backdrop-filter: blur(10px);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, 'Courier New', monospace;
+  font-size: 0.72rem;
+}
+
+.theme-bar__label {
+  padding: 0 0.35rem;
+  color: #98a0b0;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.theme-bar__btn {
+  padding: 0.28rem 0.6rem;
+  border: 1px solid #3a4050;
+  border-radius: 8px;
+  background: transparent;
+  color: #c7ccd6;
+  font: inherit;
+  cursor: pointer;
+}
+
+.theme-bar__btn:hover {
+  border-color: #6b7386;
+  color: #ffffff;
+}
+
+.theme-bar__btn[data-active='true'] {
+  border-color: #e7e9f0;
+  background: #e7e9f0;
+  color: #14161d;
+  font-weight: 700;
+}
+
+.theme-bar__quit {
+  border-color: transparent;
+  color: #98a0b0;
+}
+
+.theme-bar__quit:hover {
+  border-color: transparent;
+  color: #ffffff;
+}

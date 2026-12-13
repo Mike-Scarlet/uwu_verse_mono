@@ -186,7 +186,7 @@ const subheadTag = computed(() => (titleTag.value === 'h1' ? 'h2' : 'h3'))
   align-self: flex-start;
   padding: 0.22rem 0.7rem;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--color-muted);
   font-size: 0.8rem;
   font-weight: 600;

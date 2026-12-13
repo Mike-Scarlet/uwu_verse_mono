@@ -37,7 +37,7 @@ defineProps<{ creator: CreatorSummary }>()
   gap: 0.35rem;
   padding: 0.24rem 0.7rem;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-text);
   font-size: 0.78rem;

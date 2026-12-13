@@ -44,8 +44,8 @@ const monogram = computed(() => props.creator.name.charAt(0).toUpperCase())
   place-items: center;
   width: 3.25rem;
   height: 3.25rem;
-  border-radius: 999px;
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-2));
+  border-radius: var(--radius-pill);
+  background: var(--brand-gradient);
   box-shadow: var(--shadow-sm);
   color: #fff;
   font-size: 1.35rem;

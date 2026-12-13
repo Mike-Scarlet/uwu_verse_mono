@@ -81,7 +81,7 @@ useSeoMeta({
   gap: 0.4rem;
   margin-left: auto;
   padding: 0.3rem 0.8rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface-muted);
   color: var(--color-muted);
   font-size: 0.8rem;

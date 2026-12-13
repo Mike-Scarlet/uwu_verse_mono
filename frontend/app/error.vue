@@ -69,7 +69,7 @@ useHead({ titleTemplate: () => `${text.value.title} · uwuverse` })
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1;
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-2));
+  background: var(--brand-gradient);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

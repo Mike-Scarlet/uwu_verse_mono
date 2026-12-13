@@ -43,7 +43,7 @@ export default defineNuxtConfig({
     apiInternalUrl: goDevUrl,
   },
 
-  css: ['~/assets/css/main.css'],
+  css: ['~/assets/css/main.css', '~/assets/css/themes.css'],
 
   routeRules: {
     // 公开页服务端渲染加 swr 缓存（D13）。秒数要写：不带数字的 swr 没有过期时间。

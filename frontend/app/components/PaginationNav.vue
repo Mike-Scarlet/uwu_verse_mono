@@ -115,7 +115,7 @@ function toPage(target: number): string | { path: string; query: { page: number 
   height: 2rem;
   padding: 0 0.35rem;
   border-radius: 9px;
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-2));
+  background: var(--brand-gradient);
   color: #fff;
   font-size: 0.83rem;
   font-weight: 700;
