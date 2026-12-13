@@ -8,7 +8,7 @@
 - 前端不写业务接口：数据只走从 OpenAPI 生成的类型化客户端（D2），业务逻辑全在 Go。
 - 登录态归 Go：会话 cookie 由 Go 签发（HttpOnly），前端只转发，每个接口由 Go 自己校验。
 - SSR 输出里不得出现个人数据：个人状态只从浏览器侧补取，不在组件里直接 `useFetch('/me/...')` 再靠水合兜底。
-- 让 AI 自己验收：类型检查、lint、Playwright 测试跑绿才算完。后端是 `bash scripts/test-backend.sh`（lint、`go vet`、连真数据库的集成测试）；爬虫侧是纯逻辑解析模块加 HTML fixture 的 pytest，不碰浏览器（见「爬虫条款」）。
+- 让 AI 自己验收：类型检查、lint、Playwright 测试跑绿才算完。后端是 `bash scripts/test-backend.sh`（lint、`go vet`、连真数据库的集成测试）；爬虫侧是纯逻辑模块加 fixture 的 pytest，不碰浏览器（见「爬虫条款」）。
 - 未上线，DDL 直改：表结构还没冻结，改表直接改 `backend/db/migrations/` 里的现有迁移文件，不追加新迁移；改完先跑 `bash scripts/gen-db.sh` 重新生成数据库访问层，再 `bash scripts/dev-db.sh` 清库重建验收。本机库停在旧版时 reset 的 Down 可能报错（旧库没有新 Down 要删的表），清 schema 重跑即可。上线有真实数据后改为只增不改。
 - 配置三段式透传：配置文件里的 `${VAR}` 占位、`.env.example`、compose 的 `environment:` 三处一起改，漏第三处只会在生产上炸。
 - 生成的代码不手改：OpenAPI 生成的客户端和服务端骨架，以及 sqlc 生成的数据库访问层，都算生成物，lint 排除它们。lint 规则从 warn 起步，逐步收紧；Go 这边没有 warn 这一档，做法是先只开 golangci-lint 默认的一组规则（`backend/.golangci.yml`）。
@@ -50,7 +50,8 @@
 - 图床服务（imghost/，2026-12-12 钉）：单独一个 Go module，`go 1.26.0`。modernc.org/sqlite v1.64.0（不带 cgo；pragma 走 DSN 的 `_pragma` 参数——v1.64 实测赋值型 PRAGMA 有的不返回行，`QueryRow().Scan()` 会撞 ErrNoRows）＋ golang.org/x/image v0.49.0（WebP 只有解码，无编码器）。本机跑法 `cd imghost && go run .`（仓库根没有 go.mod，`go run ./imghost` 起不来），`IMGHOST_TOKEN` 必填、其余有默认值，数据在 `imghost/data/`（已 gitignore）。测试 `cd imghost && go test ./...`；上传接口的验收用例都在里面，webp fixture 已进库，跑测试不用装 Pillow。
 - 本地一把起（2026-12-12 加）：`bash scripts/dev-up.sh` 起数据库容器、图床、后端、前端开发服务器，`bash scripts/dev-down.sh` 停（数据库容器不在管理范围）。图床和后端每次从当前源码编一份再起；端口上已有服务在跑就复用，不重复起。日志和 pid 在 `.run/dev/`（gitignore）。灌样例数据仍是 dev-db.sh 的事，它清库，dev-up 不碰数据。
 - 爬虫回灌实验库（2026-12-13 加）：同一个 db 容器里另开一个 `uwuverse_crawler`，`bash scripts/dev-db-crawler.sh` 建库并把表结构升到最新（`--reset` 推倒重来）。只有表结构、不灌样例数据，脚本从不清库，dev-db.sh 和两个验收脚本也不碰它。连接串在 `.env` 的 `CRAWLER_DATABASE_URL`（.env.example 有默认值），和 `DATABASE_URL` 同实例同账号；爬虫侧、回灌工具和试看页面的后端从环境变量读它。迁移直改后旧实验库会漂移，形状不对就 `--reset`。
-- 回灌实验的灌库工具（2026-12-13 加，契约见 [docs/backfill.md](docs/backfill.md)）：`cd backend && go run ./cmd/backfill -file <爬虫侧导出的 json>`，整库替换式灌进实验库。契约违例（版本、枚举、重复键、引用悬空、必填缺）整份拒；软性问题（坏时间戳、清单外种类码）降级灌并打印。解析在 `internal/backfill` 有单测，灌库不进 go test，靠真库实测。正式写侧接口（D49 submit）落地后这条实验通道退役。
+- 回灌实验的导出脚本（2026-12-13 加）：`cd crawler && python scripts/export_backfill.py` 把状态库导成 `data/backfill.json`（纯本地零网络，dry-run 默认、`--execute` 才落盘）。筛帖按 `is_script_post` 不按 stat；下架与形式映射不出的作品剪掉并报明细；`media_type` 按作品形式映射、動画优先——规则都在 docs/backfill.md「导出哪些」，纯逻辑在 `uwu_crawler/export_backfill.py`，有 pytest。
+- 回灌实验的灌库工具（2026-12-13 加，契约见 [docs/backfill.md](docs/backfill.md)）：`cd backend && go run ./cmd/backfill -file <爬虫侧导出的 json>`，整库替换式灌进实验库。契约违例（版本、枚举、重复键、引用悬空、必填缺、平台身份矛盾）整份拒；软性问题（坏时间戳、清单外种类码）降级灌并打印。解析在 `internal/backfill` 有单测，灌库不进 go test，靠真库实测。正式写侧接口（D49 submit）落地后这条实验通道退役。
 - Python（crawler/，2026-12-11 钉）：3.12.10（pyenv-win）。依赖 `pip install -r crawler/requirements.txt`（playwright==1.62.0、patchright==1.62.3、beautifulsoup4、lxml、pytest、Pillow==11.0.0——最后这个 2026-12-12 随封面成品 WebP 转换钉）；自有库不在 pypi，两台机器各自 `pip install -e <本机 python_general_lib 路径>`。浏览器走系统安装的 Chrome（`channel: chrome`），不用 playwright 自带下载。测试：`cd crawler && python -m pytest uwu_crawler/tests -q`。
 - 前端的工具链（第 5 步，2026-12-12 钉，都钉精确版本在 `frontend/package.json`）：vue-tsc 3.4.1（和 typescript 6.0.3 对得上）、`@nuxt/eslint` 1.17.0、eslint 10.17.0、`@playwright/test` 1.66.0。`vue-router` 声明改成 `^5.6.1`（原先是脚手架留下的 `^4.5.0`）：Nuxt 4.7.1 自己依赖的是 `^5.5.3`，照旧的声明 node_modules 里会有两份路由库，整站类型检查还会报两段找不到 volar 插件的堆栈。
   - 整站类型检查 `cd frontend && npm run typecheck`。lint `npm run lint`，规则是 `@nuxt/eslint` 的默认一组，生成物（`app/generated/`）不 lint；另加了一条 D37 的规则：`app/` 里出现 `/me` 开头的地址字面量直接报错。
