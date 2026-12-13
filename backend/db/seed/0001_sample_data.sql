@@ -120,11 +120,7 @@ INSERT INTO media_alias (media_id, alias, language, source) VALUES
     (12, 'Nihongo Title Work', 'en', 'manual'),
     (12, '日本語タイトル',      'ja', 'crawler');
 
--- ── 脚本种类（D56）：站点定的清单，新种类加在末尾 ──────────────
-INSERT INTO script_kind (code, position) VALUES
-    ('L0',  1),  -- funscript
-    ('CYC', 2),  -- Vorze 旋转
-    ('PST', 3);  -- Vorze 活塞
+-- 脚本种类清单（D56）不在 seed：它是站点定的基础数据，随迁移 0001 走，生产不灌 seed 也要有
 
 -- ── 脚本单元 1–12 和它们的 post ────────────────────────────────
 INSERT INTO script_unit (id, script_creator_id, media_id, hidden, created_at) VALUES

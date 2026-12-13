@@ -119,6 +119,12 @@ CREATE TABLE script_kind (
     position integer NOT NULL UNIQUE
 );
 
+-- 清单本身是站点定的基础数据（D56），放迁移里不放 seed：生产只跑迁移不灌 seed，也要有这份清单
+INSERT INTO script_kind (code, position) VALUES
+    ('L0',  1),  -- funscript
+    ('CYC', 2),  -- Vorze 旋转
+    ('PST', 3);  -- Vorze 活塞
+
 -- 单元和种类的多对多。用子表不用数组字段，理由同 D24：以后创作者账号能自己改，
 -- 到时要能区分爬来的和人工填的。
 CREATE TABLE script_unit_kind (

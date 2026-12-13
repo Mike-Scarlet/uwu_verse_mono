@@ -95,6 +95,7 @@ cp .env.example .env
 |---|---|---|
 | `POSTGRES_PASSWORD` | docker compose，起数据库容器 | 默认值 |
 | `DATABASE_URL` | 后端；`scripts/dev-db.sh`、`scripts/dev-up.sh`、`scripts/test-backend.sh`、`scripts/test-frontend.sh` | 默认值。密码要和 `POSTGRES_PASSWORD` 一致；四个脚本只认 `@127.0.0.1:` 或 `@localhost:` 的地址，别的直接停 |
+| `CRAWLER_DATABASE_URL` | `scripts/dev-db-crawler.sh`、`backend/cmd/backfill`；爬虫侧和拿来试看页面的后端从环境变量读它 | 和 `DATABASE_URL` 同一个实例，库名 `uwuverse_crawler`，只有表结构没有样例数据。脚本从不清库，推倒重来是它的 `--reset` |
 | `IMAGE_BASE_URL` | 后端，拿来拼缩略图的完整地址（D31） | 图床的地址 `http://127.0.0.1:8090`，要和 `IMGHOST_ADDR` 对得上 |
 | `IMGHOST_TOKEN` | 图床服务的上传令牌；爬虫传封面时读的也是它；`dev-db.sh` 传样例数据的占位图时也是 | 随便填一个，只在本机用 |
 | `IMGHOST_ADDR` | 图床服务监听的地址 | 默认值 |
@@ -102,7 +103,7 @@ cp .env.example .env
 | `IMAGE_HOST_URL` | 爬虫，封面上传的目标；`dev-db.sh` 传占位图时读的也是它 | 默认值 |
 | `IMAGE_HOST_TOKEN` | 目前没有代码读它 | 留着不碍事。爬虫和 `dev-db.sh` 实际读的是上面那个 `IMGHOST_TOKEN` |
 
-只有五处读 `.env`：docker compose（自动读仓库根的那一份）、`scripts/dev-db.sh`、`scripts/dev-up.sh`、`scripts/test-backend.sh`、`scripts/test-frontend.sh`。后端、图床服务、前端开发服务器、爬虫都不读，启动前要先把 `.env` 导进当前终端，见「本机跑起来」。
+只有六处读 `.env`：docker compose（自动读仓库根的那一份）、`scripts/dev-db.sh`、`scripts/dev-db-crawler.sh`、`scripts/dev-up.sh`、`scripts/test-backend.sh`、`scripts/test-frontend.sh`。后端、图床服务、前端开发服务器、爬虫都不读，启动前要先把 `.env` 导进当前终端，见「本机跑起来」。
 
 ### 4. 起数据库，灌样例数据
 
@@ -158,6 +159,10 @@ bash scripts/dev-down.sh   # 停后三个，数据库容器不停
 ```
 
 它从当前源码编图床和后端再起，改完 Go 代码重跑一遍就是新的；已经在跑的服务不重复起，日志在 `.run/dev/`。数据库它只负责拉起来，灌样例数据还是上一节 `dev-db.sh` 的事（第一次配环境先跑那个）。
+
+爬虫回灌的实验库另开了一个库，还在这个容器里：`bash scripts/dev-db-crawler.sh` 把它建出来并升到最新表结构（`--reset` 推倒重来）。只有表结构、没有样例数据，脚本从不清库，`dev-db.sh` 和两个验收脚本也不碰它；实验数据随容器 volume 留着，`docker compose down -v` 才会连数据一起没。往里灌数据用回灌工具：`cd backend && go run ./cmd/backfill -file <爬虫侧导出的 json>`，整库替换，契约和用法见 [docs/backfill.md](docs/backfill.md)。
+
+想用页面看实验库里的东西：`bash scripts/dev-down.sh`，再照下面单个起，后端那条把 `DATABASE_URL` 换成 `$CRAWLER_DATABASE_URL`。看完 `bash scripts/dev-up.sh` 回开发库——8080 上同时只能有一个后端。
 
 想单个服务自己起（比如盯着一个的实时日志），照下面来。每个服务开一个终端。后端、图床服务、爬虫不读 `.env`，开终端先在仓库根目录导一遍：
 
@@ -236,6 +241,7 @@ python -m pytest uwu_crawler/tests -q
   ```
 
 - **传封面之前**先把图床起起来，再导一遍 `.env`：爬虫从环境变量读 `IMGHOST_TOKEN`，自己不读 `.env`。
+- **回灌实验库**用 `CRAWLER_DATABASE_URL`，也是从环境变量读。库本身用 `bash scripts/dev-db-crawler.sh` 建，见「本机跑起来」。
 - **出口代理不是环境变量**，在 `crawler/config.py` 里改（`FANTIA_PROXY_SERVER`、`DLSITE_PROXY_SERVER`）。cookie 绑着出口 IP，换代理要重新登录。
 
 流水线各条命令怎么跑见 [crawler/readme.md](crawler/readme.md)，纪律见 AGENTS.md「爬虫条款」。
@@ -276,6 +282,7 @@ python -m pytest uwu_crawler/tests -q
   bash scripts/dev-db.sh
   ```
 
+- **实验库灌数据报「关系不存在」或列对不上**：迁移是直改的，旧实验库还停在老表结构，`goose up` 不会回头改已经建好的表。推倒重来：`bash scripts/dev-db-crawler.sh --reset`。
 - **服务起不来，日志里有 `is required`**（`DATABASE_URL`、`IMAGE_BASE_URL`、`IMGHOST_TOKEN`）：这个终端没导 `.env`。`IMAGE_BASE_URL` 是后加的，老的 `.env` 里没有，照 `.env.example` 补上。
 - **在仓库根跑 `go run .`，报 `cannot find main module`**：根目录没有 `go.mod`，进 `backend/` 或 `imghost/` 再跑。
 - **图床的图片目录、账本建到了别的目录**：`IMGHOST_DIR`、`IMGHOST_DB` 是相对路径，跟着启动时所在的目录走，要在 `imghost/` 里启动。

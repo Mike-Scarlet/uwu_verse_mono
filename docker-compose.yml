@@ -1,4 +1,6 @@
 # 第 1 步：本地起 PostgreSQL。正式部署的拓扑见 docs/architecture.md（D41）。
+# 一个容器三个库：uwuverse（开发库，dev-db.sh 灌样例数据）、uwuverse_test（后端集成测试，
+# 每次重建）、uwuverse_crawler（爬虫回灌实验，scripts/dev-db-crawler.sh 建、从不清）
 services:
   db:
     image: postgres:16-alpine

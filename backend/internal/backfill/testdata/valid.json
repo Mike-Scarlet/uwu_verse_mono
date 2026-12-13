@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "media": [
+    {
+      "key": "dlsite:RJ00000001",
+      "title": "Sample Work Alpha",
+      "media_type": "audio",
+      "thumbnail_key": "aa/sample-alpha.webp",
+      "circle": {
+        "name": "Sample Circle One",
+        "homepage_url": "https://circle-one.example",
+        "aliases": ["SC1"],
+        "platforms": [{ "platform": "dlsite", "author_id": "VJ000001", "url": "https://circle-one.example" }]
+      },
+      "aliases": ["rj00000001"],
+      "genres": ["Voice", "ASMR"],
+      "downloads": [{ "platform": "dlsite", "url": "https://shop.example/RJ00000001", "affiliate_url": "" }]
+    },
+    {
+      "key": "dlsite:RJ00000002",
+      "title": "Sample Work Beta",
+      "media_type": "video",
+      "circle": { "name": "Sample Circle Two" },
+      "genres": ["ASMR"]
+    }
+  ],
+  "posts": [
+    {
+      "url": "https://posts.example/p/1001",
+      "platform": "fantia",
+      "platform_post_id": "1001",
+      "published_at": "2026-01-02T03:04:05Z",
+      "is_paid": false,
+      "kinds": ["L0", "PST"],
+      "script_creator": {
+        "platform": "fantia",
+        "author_id": "2001",
+        "url": "https://posts.example/fanclubs/2001",
+        "name": "Sample Scripter One",
+        "aliases": ["SSO"]
+      },
+      "media_keys": ["dlsite:RJ00000001", "dlsite:RJ00000002"]
+    },
+    {
+      "url": "https://posts.example/p/1002",
+      "platform": "fantia",
+      "platform_post_id": "1002",
+      "published_at": "2026-01-03T09:00:00+09:00",
+      "is_paid": true,
+      "kinds": ["L0", "CYC"],
+      "script_creator": {
+        "platform": "fantia",
+        "author_id": "2001",
+        "name": "Sample Scripter One",
+        "homepage_url": "https://scripter-one.example"
+      },
+      "media_keys": ["dlsite:RJ00000001"]
+    }
+  ]
+}
