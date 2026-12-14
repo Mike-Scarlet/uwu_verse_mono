@@ -15,7 +15,15 @@ defineProps<{ media: MediaCard; flat?: boolean }>()
       <NuxtLink :to="`/media/${media.id}`">{{ media.title }}</NuxtLink>
     </h3>
     <p class="media-card__meta">
-      <span class="badge"><AppIcon :name="iconForMediaType(media.media_type)" :size="12" />{{ labelMediaType(media.media_type) }}</span>
+      <!-- 首页的封面墙只出图标：颜色分类型（badge--audio 粉 / badge--video 绿，规则在 main.css
+           的封面墙段），文字留给别处的卡片 -->
+      <span
+        class="badge"
+        :class="`badge--${media.media_type}`"
+      >
+        <AppIcon :name="iconForMediaType(media.media_type)" :size="12" />
+        <span class="badge__label">{{ labelMediaType(media.media_type) }}</span>
+      </span>
       <NuxtLink :to="`/media_creator/${media.media_creator.id}`" class="media-card__creator">
         {{ media.media_creator.name }}
       </NuxtLink>

@@ -466,7 +466,8 @@ img {
 
 /* ── 首页的封面墙（2026-12-13 定稿：封面为主） ──
    首页的卡片重排成封面为主：封面 4:3 不裁切，下面只留标题和两行作者——社团一行、脚本作者
-   一行，各带角色图标（users=社团 / pen=脚本作者）——再加免费/付费；悬停或键盘聚焦时封面上
+   一行，各带角色图标（users=社团 / pen=脚本作者）——右端再叠媒体类型和免费/付费两枚徽章
+   （上行是作品的属性、下行是脚本侧的属性）；悬停或键盘聚焦时封面上
    才浮出脚本种类。来源帖和「去脚本页」不在悬停层摆了（2026-12-13 和站长讨论定）：真实数据
    里每个单元恰好一条来源帖、这两个入口在媒体页里都有，摆出来只是复读。
    这一节跨了三个组件的 DOM（ScriptUnitBlock 的卡、MediaCard 的标题、MediaThumb 的封面），
@@ -475,7 +476,7 @@ img {
    卡片改成网格，媒体卡和单元体拆开（display: contents），缩略图、种类、标题、作者行各占一格：
      行 1  封面（悬停时顶上浮出脚本种类）
      行 2  标题
-     行 3  社团（users 图标）
+     行 3  社团（users 图标）· 媒体类型
      行 4  脚本作者（pen 图标）· 免费/付费
    封面的高度就是缩略图按 4:3 撑出来的。卡片被同行的高个儿拉高时，余量给标题行，封面不跟着长。
    整张卡是通的：标题那个链接的伪元素抻开盖住整张卡，封面点下去就是媒体页；作者行和悬停层
@@ -511,13 +512,15 @@ img {
   box-shadow: none;
 }
 
-/* 媒体卡、单元体和作者行的头退场，孩子们直接进卡片的网格 */
+/* 媒体卡、单元体、作者行的头和媒体卡的 meta 行退场，孩子们直接进卡片的网格
+   （meta 行退场是为了让里面的类型徽章自己进格子，社团链接照旧藏在下面） */
 .site-main:has(.script-list--grid) .script-unit--card :is(
     .script-unit__media,
     .script-unit__body,
     .script-unit__head,
     .script-unit__posts,
-    .script-unit__post
+    .script-unit__post,
+    .media-card__meta
   ) {
   display: contents;
 }
@@ -601,10 +604,10 @@ img {
   z-index: 1;
 }
 
-/* 媒体的类型、tag、日期和它自带的社团链接卡片上不出——社团由单元头的作者行出，别重复；
+/* 媒体的 tag、日期、meta 行里自带的社团链接卡片上不出——社团由单元头的作者行出，别重复；
    来源帖链接和「去脚本页」也收掉（入口在媒体页里，一层点击之外）；详情页都有这些 */
 .site-main:has(.script-list--grid) .script-unit--card :is(
-    .media-card__meta,
+    .media-card__creator,
     .tag-list,
     .script-unit__date,
     .script-unit__post-link,
@@ -658,6 +661,27 @@ img {
   white-space: nowrap;
   color: var(--color-muted);
   text-overflow: ellipsis;
+}
+
+/* 媒体类型（音声/動画）是作品的属性，贴到社团那行（行 3）的右端，和下一行的免费/付费
+   叠成一列右侧栏：上作品、下脚本，各归各位。不用文字（站长 2026-12-14 定）：一枚图标
+   一个色，音声粉（music）、動画绿（film），底子保持素色描边，跟免费/付费的染色底区分开 */
+.site-main:has(.script-list--grid) .script-unit--card .media-card__meta .badge {
+  grid-row: 3;
+  justify-self: end;
+  padding: 0.2rem 0.4rem;
+}
+
+.site-main:has(.script-list--grid) .script-unit--card .media-card__meta .badge .badge__label {
+  display: none;
+}
+
+.site-main:has(.script-list--grid) .script-unit--card .media-card__meta .badge--audio svg {
+  color: var(--color-accent);
+}
+
+.site-main:has(.script-list--grid) .script-unit--card .media-card__meta .badge--video svg {
+  color: var(--color-accent-2);
 }
 
 /* 免费/付费是脚本侧的信息，跟到脚本作者那行的右端，保持自己的宽度 */
