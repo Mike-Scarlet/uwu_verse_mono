@@ -13,6 +13,7 @@ imghost/data/
 # Node / Nuxt
 node_modules/
 .nuxt/
+.nuxt-e2e/
 .output/
 .data/
 dist/

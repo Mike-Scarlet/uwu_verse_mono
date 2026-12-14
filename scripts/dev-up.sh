@@ -96,7 +96,7 @@ EXE="$(go env GOEXE)"
 FAILED=0
 start_service imghost 图床 127.0.0.1 8090 imghost "$RUN_DIR/bin/imghost$EXE" || FAILED=1
 start_service backend 后端 127.0.0.1 "$BACKEND_PORT" backend env PORT="$BACKEND_PORT" "$RUN_DIR/bin/backend$EXE" || FAILED=1
-start_service frontend 前端 ::1 "$FRONTEND_PORT" frontend env NUXT_DEV_PORT="$FRONTEND_PORT" NUXT_DEV_API_URL="http://127.0.0.1:$BACKEND_PORT" npm run dev || FAILED=1
+start_service frontend 前端 ::1 "$FRONTEND_PORT" frontend env NUXT_DEV_API_URL="http://127.0.0.1:$BACKEND_PORT" npm run dev -- --port "$FRONTEND_PORT" || FAILED=1
 
 if [ "$FAILED" -ne 0 ]; then
     echo "有服务没起来，日志位置在上面，起好了的不动。" >&2

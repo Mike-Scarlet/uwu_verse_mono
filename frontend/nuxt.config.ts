@@ -19,8 +19,11 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
 
-  // 开发服务器的端口可用 NUXT_DEV_PORT 换，默认 3000，理由同上面的 NUXT_DEV_API_URL
-  devServer: { port: Number(process.env.NUXT_DEV_PORT) || 3000 },
+  // 构建产物目录可用 NUXT_BUILD_DIR 换，默认 .nuxt。e2e 起第二套开发服务器时必须换：
+  // 两个 nuxt dev 实例共用 .nuxt 会互相踩——一边把另一边写出来的文件当变更热重载（实测把
+  // 平时那套搞挂），自己还卡在 types 生成上起不来。第二实例的端口由 `nuxt dev --port` 旗标给，
+  // 不走环境变量：devServer.port 读环境变量实测会丢（Windows，旗标是权威的）
+  buildDir: process.env.NUXT_BUILD_DIR ?? '.nuxt',
   modules: [
     '@nuxt/eslint',
     // 开发期关掉页面缓存。开着的话，改完代码第一次整页刷新拿到的还是上一轮渲染的旧页面
@@ -43,6 +46,9 @@ export default defineNuxtConfig({
       proxy: {
         '/api': { target: goDevUrl, changeOrigin: true },
       },
+      // 两套开发服务器并存时（验收那套的构建目录是 .nuxt-e2e，见下面的 buildDir），各自都不能把
+      // 对方写出来的产物当成自己的源码变更——实测会热重载风暴，一边挂掉一边起不来
+      watch: { ignored: ['.nuxt/**', '.nuxt-e2e/**'] },
     },
   },
 

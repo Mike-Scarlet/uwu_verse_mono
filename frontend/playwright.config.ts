@@ -34,14 +34,17 @@ export default defineConfig({
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
     : {
-        command: 'npm run dev',
+        // 端口用命令行旗标传：环境变量喂 devServer.port 实测会丢（Windows，nuxt dev 在 worker
+        // 里重读配置），旗标是权威的。URL 和构建目录还是走环境变量
+        command: `npm run dev -- --port ${webPort}`,
         // /health 不碰后端，只等前端自己起来；首页要等后端，拿它当就绪的信号会把后端没起报成前端起不来
         url: `${baseURL}/health`,
         reuseExistingServer: true,
-        // SSR 的内部地址由继承下去的 NUXT_API_INTERNAL_URL 管（上面补过），这里只补代理目标和端口
+        // SSR 的内部地址由继承下去的 NUXT_API_INTERNAL_URL 管（上面补过），这里只补代理目标
+        // 和构建目录（和平时那套分开，两个 nuxt dev 共用 .nuxt 会互相踩，见 nuxt.config.ts）
         env: {
-          NUXT_DEV_PORT: String(webPort),
           NUXT_DEV_API_URL: apiURL,
+          NUXT_BUILD_DIR: '.nuxt-e2e',
         },
         timeout: 180_000,
         stdout: 'ignore',
