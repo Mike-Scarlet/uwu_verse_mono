@@ -28,9 +28,10 @@ const subheadTag = computed(() => (titleTag.value === 'h1' ? 'h2' : 'h3'))
         <component :is="titleTag" class="media-block__title">{{ media.title }}</component>
         <p class="media-block__meta">
           <span class="badge"><AppIcon :name="iconForMediaType(media.media_type)" :size="12" />{{ labelMediaType(media.media_type) }}</span>
-          <span class="media-block__added">
+          <!-- 有平台发布时间显示 Published（脚本单元块同款），缺了退回收录时间 Added -->
+          <span class="media-block__date">
             <AppIcon name="calendar" :size="13" />
-            <span>Added {{ formatDate(media.created_at) }}</span>
+            <span>{{ media.published_at ? `Published ${formatDate(media.published_at)}` : `Added ${formatDate(media.created_at)}` }}</span>
           </span>
         </p>
         <p class="media-block__by">
@@ -129,7 +130,7 @@ const subheadTag = computed(() => (titleTag.value === 'h1' ? 'h2' : 'h3'))
   font-size: 0.85rem;
 }
 
-.media-block__added {
+.media-block__date {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;

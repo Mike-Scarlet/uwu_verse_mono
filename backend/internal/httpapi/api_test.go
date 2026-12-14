@@ -554,6 +554,36 @@ func TestGetMedia(t *testing.T) {
 		}
 	})
 
+	t.Run("发布时间是来源帖里最早的一条", func(t *testing.T) {
+		// media 2 两个单元：Erin 的单元 3（post 发得晚）在前，Dave 的单元 2 在后，
+		// 媒体的发布时间取更早的单元 2 那条 post
+		var got gen.MediaBlock
+		decode(t, "/api/media/2", call(t, "/api/media/2", 200), &got)
+		want := *got.ScriptUnits[1].Posts[0].PublishedAt
+		if got.PublishedAt == nil || !got.PublishedAt.Equal(want) {
+			t.Fatalf("published_at = %v，要最早那条 %v", got.PublishedAt, want)
+		}
+	})
+
+	t.Run("隐藏单元的 post 不替媒体定发布时间", func(t *testing.T) {
+		// media 9：可见单元 9 的 post 发在 3 天 13 小时前，隐藏单元 10 的更早，不该算
+		var got gen.MediaBlock
+		decode(t, "/api/media/9", call(t, "/api/media/9", 200), &got)
+		want := *got.ScriptUnits[0].Posts[0].PublishedAt
+		if got.PublishedAt == nil || !got.PublishedAt.Equal(want) {
+			t.Fatalf("published_at = %v，要可见单元那条 %v", got.PublishedAt, want)
+		}
+	})
+
+	t.Run("post 都没有发布时间就是 null", func(t *testing.T) {
+		// media 12：唯一的单元 12 只有一条 post，published_at 是 null
+		var got gen.MediaBlock
+		decode(t, "/api/media/12", call(t, "/api/media/12", 200), &got)
+		if got.PublishedAt != nil {
+			t.Fatalf("published_at = %v，要 null", got.PublishedAt)
+		}
+	})
+
 	t.Run("下载方式带着回填的推广地址", func(t *testing.T) {
 		// media 1 的两条都回填了（D57）
 		want := []gen.Download{

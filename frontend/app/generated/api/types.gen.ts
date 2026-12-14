@@ -123,6 +123,10 @@ export type MediaBlock = {
      */
     created_at: string;
     /**
+     * 媒体的平台发布时间（D29）：名下各单元的来源帖里最早的一条。一条发布时间都没有 （含没有脚本）就是 null，页面上退回收录时间
+     */
+    published_at: string | null;
+    /**
      * 挂在这个媒体上的 tag，按 tag 的 id 升序
      */
     tags: Array<Tag>;

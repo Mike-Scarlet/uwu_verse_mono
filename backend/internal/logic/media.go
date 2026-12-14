@@ -49,12 +49,19 @@ func (s *Service) GetMedia(ctx context.Context, id int64) (gen.MediaBlock, error
 		return gen.MediaBlock{}, err
 	}
 
+	// 平台发布时间：来源帖里最早的一条，一条都没有就是 null（D29）
+	publishedAt, err := s.q.GetMediaPublishedAt(ctx, id)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return gen.MediaBlock{}, fmt.Errorf("get published time of media %d: %w", id, err)
+	}
+
 	return gen.MediaBlock{
 		ID:           card.ID,
 		Title:        card.Title,
 		MediaType:    card.MediaType,
 		ThumbnailURL: card.ThumbnailURL,
 		CreatedAt:    card.CreatedAt,
+		PublishedAt:  publishedAt,
 		Tags:         card.Tags,
 		MediaCreator: card.MediaCreator,
 		Downloads:    list,

@@ -6,6 +6,7 @@ package db
 
 import (
 	"context"
+	"time"
 )
 
 type Querier interface {
@@ -23,6 +24,12 @@ type Querier interface {
 	// 两类创作者的摘要（CreatorSummary）。两张表结构相同、互不关联（第 5 节），各写一份。
 	// 平台入口只列抓到了主页地址的行，没抓到的不列（D33）。
 	GetMediaCreator(ctx context.Context, id int64) (GetMediaCreatorRow, error)
+	// 媒体的平台发布时间（D29）：名下各单元的来源帖里最早的一条，和 visible_script_unit
+	// 的 published_at 同一条规则，往上一层落到媒体。从可见单元的视图里取：页面上看不见的
+	// 单元（隐藏的单元、作者隐藏了的）来源帖不替媒体定发布时间。没有单元、post 都没有
+	// 发布时间时查不出行，上层当作 null。不写 min()：sqlc 会把 min 的结果当成不会为空
+	// （视图注释里同一条理由）。
+	GetMediaPublishedAt(ctx context.Context, mediaID int64) (*time.Time, error)
 	GetScriptCreator(ctx context.Context, id int64) (GetScriptCreatorRow, error)
 	GetScriptUnit(ctx context.Context, id int64) (VisibleScriptUnit, error)
 	// 按一批 id 取，给脚本单元列表拼媒体卡片用

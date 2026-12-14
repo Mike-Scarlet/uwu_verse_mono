@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"time"
 )
 
 const countMediaCreatorMedia = `-- name: CountMediaCreatorMedia :one
@@ -43,6 +44,26 @@ func (q *Queries) GetMedia(ctx context.Context, id int64) (VisibleMedia, error) 
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const getMediaPublishedAt = `-- name: GetMediaPublishedAt :one
+SELECT su.published_at
+FROM visible_script_unit su
+WHERE su.media_id = $1 AND su.published_at IS NOT NULL
+ORDER BY su.published_at, su.id
+LIMIT 1
+`
+
+// 媒体的平台发布时间（D29）：名下各单元的来源帖里最早的一条，和 visible_script_unit
+// 的 published_at 同一条规则，往上一层落到媒体。从可见单元的视图里取：页面上看不见的
+// 单元（隐藏的单元、作者隐藏了的）来源帖不替媒体定发布时间。没有单元、post 都没有
+// 发布时间时查不出行，上层当作 null。不写 min()：sqlc 会把 min 的结果当成不会为空
+// （视图注释里同一条理由）。
+func (q *Queries) GetMediaPublishedAt(ctx context.Context, mediaID int64) (*time.Time, error) {
+	row := q.db.QueryRow(ctx, getMediaPublishedAt, mediaID)
+	var published_at *time.Time
+	err := row.Scan(&published_at)
+	return published_at, err
 }
 
 const listMedia = `-- name: ListMedia :many

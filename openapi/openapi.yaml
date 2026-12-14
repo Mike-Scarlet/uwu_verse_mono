@@ -345,7 +345,7 @@ components:
         媒体块：媒体页上的那一块。字段是媒体卡片的全部，再加下载方式和这个媒体上全部脚本单元。
         只在 getMedia 里出，列表里用的是媒体卡片。
       required:
-        [id, title, media_type, thumbnail_url, created_at, tags, media_creator, downloads, script_units]
+        [id, title, media_type, thumbnail_url, created_at, published_at, tags, media_creator, downloads, script_units]
       properties:
         id:
           type: integer
@@ -365,6 +365,12 @@ components:
           type: string
           format: date-time
           description: 收录进站的时间（D29）
+        published_at:
+          type: [string, 'null']
+          format: date-time
+          description: >-
+            媒体的平台发布时间（D29）：名下各单元的来源帖里最早的一条。一条发布时间都没有
+            （含没有脚本）就是 null，页面上退回收录时间
         tags:
           type: array
           description: 挂在这个媒体上的 tag，按 tag 的 id 升序
