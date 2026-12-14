@@ -229,8 +229,9 @@ test.describe('script page', () => {
     const posts = page.locator('.script-unit__posts a')
     await expect(posts).toHaveCount(2)
     await expect(posts.first()).toHaveAttribute('rel', 'nofollow noopener')
-    // 下载方式不在脚本单元块里，页面另外问了一次媒体（D51）
-    await expect(page.getByRole('heading', { level: 3 })).toContainText(['Where to get it'])
+    // 下载方式不在脚本单元块里，页面另外问了一次媒体（D51）。没有 Where to get it 小标题了
+    //（站长 2026-12-14），按钮自己把话说全
+    await expect(page.locator('.media-block__downloads .btn')).toContainText('Download on')
     await expect(page.locator('.media-block__downloads a')).toHaveCount(1)
     // 这页自己不带「去脚本单元页」的链接
     await expect(page.getByRole('link', { name: 'Script page', exact: true })).toHaveCount(0)

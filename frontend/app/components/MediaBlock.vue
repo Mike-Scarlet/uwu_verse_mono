@@ -34,34 +34,34 @@ const subheadTag = computed(() => (titleTag.value === 'h1' ? 'h2' : 'h3'))
             <span>{{ media.published_at ? `Published ${formatDate(media.published_at)}` : `Added ${formatDate(media.created_at)}` }}</span>
           </span>
         </p>
+        <!-- 署名一行带角色图标，和封面墙的社团行同款，「by」两个字就省了 -->
         <p class="media-block__by">
-          by
+          <AppIcon name="users" :size="13" class="media-block__role" />
           <NuxtLink :to="`/media_creator/${media.media_creator.id}`" class="media-block__creator">
             {{ media.media_creator.name }}
           </NuxtLink>
         </p>
         <CreatorLinks :creator="media.media_creator" />
+        <!-- 下载按钮紧跟署名簇，自成一行：没有 Where to get it 小标题了（站长 2026-12-14），
+             按钮自己把话说全。tag 沉底做细节 -->
+        <ul v-if="media.downloads.length" class="media-block__downloads">
+          <li v-for="download in media.downloads" :key="download.url">
+            <!-- 推广地址回填了就用它，没有就用原始地址（D57）。推广链接要标 sponsored -->
+            <a
+              :href="download.affiliate_url ?? download.url"
+              target="_blank"
+              rel="nofollow sponsored noopener"
+              class="btn btn--primary"
+            >
+              <AppIcon name="download" :size="14" />
+              <span>Download on {{ labelPlatform(download.platform) }}</span>
+              <AppIcon name="external" :size="12" />
+            </a>
+          </li>
+        </ul>
         <ul v-if="media.tags.length" class="tag-list">
           <li v-for="tag in media.tags" :key="tag.id" class="tag">{{ tag.name }}</li>
         </ul>
-        <section v-if="media.downloads.length" class="media-block__section">
-          <component :is="subheadTag" class="media-block__subhead">Where to get it</component>
-          <ul class="media-block__downloads">
-            <li v-for="download in media.downloads" :key="download.url">
-              <!-- 推广地址回填了就用它，没有就用原始地址（D57）。推广链接要标 sponsored -->
-              <a
-                :href="download.affiliate_url ?? download.url"
-                target="_blank"
-                rel="nofollow sponsored noopener"
-                class="btn btn--primary"
-              >
-                <AppIcon name="download" :size="14" />
-                <span>{{ labelPlatform(download.platform) }}</span>
-                <AppIcon name="external" :size="12" />
-              </a>
-            </li>
-          </ul>
-        </section>
       </div>
     </div>
 
@@ -137,7 +137,14 @@ const subheadTag = computed(() => (titleTag.value === 'h1' ? 'h2' : 'h3'))
 }
 
 .media-block__by {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   font-size: 0.92rem;
+}
+
+.media-block__role {
+  color: var(--color-muted);
 }
 
 .media-block__creator {
