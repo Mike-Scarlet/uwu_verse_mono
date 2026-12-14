@@ -45,7 +45,7 @@
   - sqlc 推不出的表达式一律当成「不会为空」。视图里可空的列不能写 `min(…)::类型`：生成的类型扫不了 NULL，要到运行时才炸。写成取第一条的子查询，样子见 `visible_script_unit`。
 - Go 的 lint（第 4 步，2026-12-12 钉）：golangci-lint v2.16.0，钉在 `tools/go.mod`。它要在 `backend/` 里才认得这个 module；从 `tools/` 里跑会报类型检查的错误，却照样写 `0 issues`。所以 `scripts/test-backend.sh` 先把它编到临时位置，再到 `backend/` 里跑，不要直接 `go tool golangci-lint`。
 - 后端的测试（第 4 步，2026-12-12 钉）：一条命令 `bash scripts/test-backend.sh`，lint、`go vet`、集成测试。集成测试连本机 compose 的容器，但在里面另开一个 `uwuverse_test` 库，每次从迁移和样例数据重建，不碰开发库。灌库用的是 goose 的库版 v3.30.2（和命令行同一个版本，只在测试里用）。测试库的地址从 `DATABASE_URL` 推出来，没设或不是本机就报错，不跳过。一次 `go test` 里只能有一个包用它，读接口的测试都放在 `backend/internal/httpapi`。
-- 后端本机跑法（第 4 步）：它不读 `.env`，要 `DATABASE_URL` 和 `IMAGE_BASE_URL` 两个环境变量，后者缺了起不来。在仓库根目录 `set -a; source <(tr -d '\r' < .env); set +a`，再 `cd backend && go run .`，监听 8080。
+- 后端本机跑法（第 4 步）：它不读 `.env`，要 `DATABASE_URL` 和 `IMAGE_BASE_URL` 两个环境变量，后者缺了起不来。在仓库根目录 `set -a; source <(tr -d '\r' < .env); set +a`，再 `cd backend && go run .`，监听 8080，端口可用 `PORT` 环境变量换（2026-12-14 加，验收的第二套后端就是这么并存的）。
 - PostgreSQL：`postgres:16-alpine`（根目录 docker-compose.yml），本机端口 5434（5432/5433 被占）。
 - 图床服务（imghost/，2026-12-12 钉）：单独一个 Go module，`go 1.26.0`。modernc.org/sqlite v1.64.0（不带 cgo；pragma 走 DSN 的 `_pragma` 参数——v1.64 实测赋值型 PRAGMA 有的不返回行，`QueryRow().Scan()` 会撞 ErrNoRows）＋ golang.org/x/image v0.49.0（WebP 只有解码，无编码器）。本机跑法 `cd imghost && go run .`（仓库根没有 go.mod，`go run ./imghost` 起不来），`IMGHOST_TOKEN` 必填、其余有默认值，数据在 `imghost/data/`（已 gitignore）。测试 `cd imghost && go test ./...`；上传接口的验收用例都在里面，webp fixture 已进库，跑测试不用装 Pillow。
 - 本地一把起（2026-12-12 加）：`bash scripts/dev-up.sh` 起数据库容器、图床、后端、前端开发服务器，`bash scripts/dev-down.sh` 停（数据库容器不在管理范围）。图床和后端每次从当前源码编一份再起；端口上已有服务在跑就复用，不重复起。日志和 pid 在 `.run/dev/`（gitignore）。灌样例数据仍是 dev-db.sh 的事，它清库，dev-up 不碰数据。
@@ -56,7 +56,7 @@
 - 前端的工具链（第 5 步，2026-12-12 钉，都钉精确版本在 `frontend/package.json`）：vue-tsc 3.4.1（和 typescript 6.0.3 对得上）、`@nuxt/eslint` 1.17.0、eslint 10.17.0、`@playwright/test` 1.66.0。`vue-router` 声明改成 `^5.6.1`（原先是脚手架留下的 `^4.5.0`）：Nuxt 4.7.1 自己依赖的是 `^5.5.3`，照旧的声明 node_modules 里会有两份路由库，整站类型检查还会报两段找不到 volar 插件的堆栈。
   - 整站类型检查 `cd frontend && npm run typecheck`。lint `npm run lint`，规则是 `@nuxt/eslint` 的默认一组，生成物（`app/generated/`）不 lint；另加了一条 D37 的规则：`app/` 里出现 `/me` 开头的地址字面量直接报错。
   - 端到端测试 `npm run test:e2e`，用系统装的 Chrome（`channel: 'chrome'`，同爬虫），固定两个 worker——开发服务器按需编译，多了会超时。用例在 `frontend/e2e/`，样例数据的 id 和条数集中写在 `e2e/sample.ts`。
-  - 前端的验收是一条命令 `bash scripts/test-frontend.sh`：lint、类型检查、端到端。脚本自己起图床和后端、跑完停掉，开发服务器由 Playwright 起（已在跑就复用）。它不重建数据，开发库里要先有样例数据，缺了开跑前就报出来。
+  - 前端的验收是一条命令 `bash scripts/test-frontend.sh`：lint、类型检查、端到端。脚本自己起图床和后端、跑完停掉，开发服务器由 Playwright 起（已在跑就复用）。它不重建数据，开发库里要先有样例数据，缺了开跑前就报出来。这套验收用自己的端口（2026-12-14 加）：后端 `E2E_API_PORT`（默认 8081）、前端 `E2E_WEB_PORT`（默认 3001），和平时在跑的一套（3000/8080，可能指着别的库）互不打扰，验收随时能跑、不用先停后起；平时那套的端口用 `BACKEND_PORT`/`FRONTEND_PORT` 换（dev-up.sh/dev-down.sh 同一组）。
 - 前端取数怎么接 Go（第 5 步，2026-12-12 定，D28 的落地）：分两半。浏览器那次同源、带 `/api` 前缀，开发期经 Vite 代理、线上经反向代理；服务端渲染那次不经代理，直接找 Go 的内部地址（`nuxt.config.ts` 的 `runtimeConfig.apiInternalUrl`，线上的值用环境变量 `NUXT_API_INTERNAL_URL` 覆盖，到第 7 步和 compose 一起三处补上）。两半都从 `app/plugins/api.ts` 拿生成的客户端，页面取数只走 `useApi()`（`app/composables/useApi.ts`）。内部地址不放进 `runtimeConfig.public`，不会随页面发给浏览器。本机直接跑生产构建（`npm run build` 后 `node .output/server/index.mjs`）时浏览器那一半没人转发 `/api`，只有整页加载可用，反向代理到第 7 步才有。
   - 接口报错到页面的换算在 `app/utils/apiError.ts`：40401、40402、40001 都是 404，Go 自己出错是 502，连不上 Go 是 503。
   - 页面参数的白名单在 `server/middleware/canonicalize.ts`，路由改了要跟着改。

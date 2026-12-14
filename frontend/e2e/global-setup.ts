@@ -10,7 +10,7 @@ export default async function globalSetup(config: FullConfig) {
   if (!units.ok) {
     throw new Error(
       `前端到后端这一段不通：GET /api/script_units 回了 ${units.status}。` +
-        '后端起了吗？在仓库根目录导出 .env 后 cd backend && go run .',
+        '整套入口是 bash scripts/test-frontend.sh：它把图床和后端起在验收专用的端口上（后端默认 8081），跑完停掉',
     )
   }
 

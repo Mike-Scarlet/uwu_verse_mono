@@ -1,9 +1,15 @@
 // 前端的配置。
 //
+// nuxt.config.ts 在整站类型检查的 node 工程里（.nuxt/tsconfig.node.json 的 types 是空的），
+// 环境变量的 process 要显式带上类型，@types/node 在 devDependencies 里钉着
+import process from 'node:process'
+
 // 接口怎么接到 Go（D28）分两半，开发期指向同一个地址，所以写成一个常量：
 // - 浏览器那次：同源、带 /api 前缀。开发期由下面 Vite 的代理转给 Go，线上由反向代理转。
 // - 服务端渲染那次：不经代理，直接找 Go 的内部地址（runtimeConfig.apiInternalUrl），见 app/plugins/api.ts。
-const goDevUrl = 'http://127.0.0.1:8080'
+// 开发期地址可用 NUXT_DEV_API_URL 换（默认 8080）：验收要在独立端口再起一套时，两半一起指过去。
+// SSR 那半线上另有 NUXT_API_INTERNAL_URL 覆盖（Nuxt 自动映射 runtimeConfig），跟这个无关
+const goDevUrl = process.env.NUXT_DEV_API_URL ?? 'http://127.0.0.1:8080'
 
 // 公开页的缓存时长（D13）：服务端渲染的结果按地址缓存，过期后先发旧的、后台再渲染新的。
 // 这个数只管内容多旧，不管缓存占多少：swr 的条目不带过期时间，条目数由地址数决定（D16、D27）
@@ -12,6 +18,9 @@ const pageCacheSeconds = 60
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
+
+  // 开发服务器的端口可用 NUXT_DEV_PORT 换，默认 3000，理由同上面的 NUXT_DEV_API_URL
+  devServer: { port: Number(process.env.NUXT_DEV_PORT) || 3000 },
   modules: [
     '@nuxt/eslint',
     // 开发期关掉页面缓存。开着的话，改完代码第一次整页刷新拿到的还是上一轮渲染的旧页面

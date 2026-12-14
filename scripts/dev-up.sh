@@ -8,6 +8,10 @@
 # - 前端开发服务器：npm run dev。
 # 日志和 pid 落在 .run/dev/（gitignore）。端口上已经有服务在跑的不重复起，直接用那个，
 # 和 test-frontend.sh 一个规矩——所以这套和验收脚本可以同时开着。
+#
+# 端口可用环境变量换：BACKEND_PORT（默认 8080）、FRONTEND_PORT（默认 3000），停的时候
+# dev-down.sh 读同一对。图床不在其列：它的地址跟着 .env 的 IMGHOST_ADDR 走，还得和后端的
+# IMAGE_BASE_URL 对上，单独挪容易错位。
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -31,6 +35,9 @@ case "${DATABASE_URL:-}" in
         exit 1
         ;;
 esac
+
+BACKEND_PORT="${BACKEND_PORT:-8080}"
+FRONTEND_PORT="${FRONTEND_PORT:-3000}"
 
 RUN_DIR="$ROOT/.run/dev"
 mkdir -p "$RUN_DIR/bin"
@@ -88,8 +95,8 @@ EXE="$(go env GOEXE)"
 
 FAILED=0
 start_service imghost 图床 127.0.0.1 8090 imghost "$RUN_DIR/bin/imghost$EXE" || FAILED=1
-start_service backend 后端 127.0.0.1 8080 backend "$RUN_DIR/bin/backend$EXE" || FAILED=1
-start_service frontend 前端 ::1 3000 frontend npm run dev || FAILED=1
+start_service backend 后端 127.0.0.1 "$BACKEND_PORT" backend env PORT="$BACKEND_PORT" "$RUN_DIR/bin/backend$EXE" || FAILED=1
+start_service frontend 前端 ::1 "$FRONTEND_PORT" frontend env NUXT_DEV_PORT="$FRONTEND_PORT" NUXT_DEV_API_URL="http://127.0.0.1:$BACKEND_PORT" npm run dev || FAILED=1
 
 if [ "$FAILED" -ne 0 ]; then
     echo "有服务没起来，日志位置在上面，起好了的不动。" >&2
@@ -97,5 +104,5 @@ if [ "$FAILED" -ne 0 ]; then
 fi
 
 echo
-echo "都起来了：前端 http://localhost:3000（写 localhost，别写 127.0.0.1，实测 127.0.0.1 连不上）"
+echo "都起来了：前端 http://localhost:$FRONTEND_PORT（写 localhost，别写 127.0.0.1，实测 127.0.0.1 连不上）"
 echo "停：bash scripts/dev-down.sh（数据库容器不停）"

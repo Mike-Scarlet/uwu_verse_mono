@@ -37,6 +37,12 @@ func main() {
 		os.Exit(1)
 	}
 
+	// 监听端口：默认 8080，可用 PORT 换。验收要在独立端口再起一份时，和平时在跑的这份并存
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+
 	pool, err := pgxpool.New(context.Background(), dsn)
 	if err != nil {
 		logger.Error("connect to postgres failed", slog.Any("err", err))
@@ -74,7 +80,7 @@ func main() {
 
 	handler := withRequestLog(withRecover(mux))
 	srv := &http.Server{
-		Addr:              ":8080",
+		Addr:              ":" + port,
 		Handler:           http.TimeoutHandler(handler, 10*time.Second, "timeout\n"),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
