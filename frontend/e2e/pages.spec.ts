@@ -346,10 +346,12 @@ test.describe('clicking through', () => {
 
 // 搜索（D20）。搜索框在页眉里，所有页面同一个位置；结果页不烤（D17），正文是浏览器里渲染的
 test.describe('search', () => {
-  /** 一组结果的标题链接：媒体是卡片上的标题，创作者是名字 */
+  /** 一组结果的标题链接：媒体是卡片上的标题，创作者是紧凑卡上的名字（链接是整行的 <a>） */
   const mediaTitles = (page: Page) => page.locator('#search-page-media .media-card__title a')
   const creatorNames = (page: Page, group: 'media-creators' | 'script-creators') =>
-    page.locator(`#search-page-${group} .creator__name a`)
+    page.locator(`#search-page-${group} .creator-row__text`)
+  const creatorLinks = (page: Page, group: 'media-creators' | 'script-creators') =>
+    page.locator(`#search-page-${group} .creator-row__link`)
 
   test('searches from the header on any page and lands on the results page', async ({ page }) => {
     await page.goto('/media/2')
@@ -398,12 +400,12 @@ test.describe('search', () => {
     await page.goto('/search?q=DaveScripts')
     await expect(creatorNames(page, 'script-creators')).toHaveCount(1)
     await expect(creatorNames(page, 'script-creators').first()).toHaveText('Dave Scripts')
-    await expect(creatorNames(page, 'script-creators').first()).toHaveAttribute('href', '/script_creator/1')
+    await expect(creatorLinks(page, 'script-creators').first()).toHaveAttribute('href', '/script_creator/1')
 
     await page.goto(`/search?q=${encodeURIComponent('アリススタジオ')}`)
     await expect(creatorNames(page, 'media-creators')).toHaveCount(1)
     await expect(creatorNames(page, 'media-creators').first()).toHaveText('Alice Studio')
-    await expect(creatorNames(page, 'media-creators').first()).toHaveAttribute('href', '/media_creator/1')
+    await expect(creatorLinks(page, 'media-creators').first()).toHaveAttribute('href', '/media_creator/1')
     // 别的词也能搜到媒体创作者：三家里的头一家
     await page.goto('/search?q=studio')
     await expect(creatorNames(page, 'media-creators')).toHaveText(['Alice Studio', 'Empty Studio', 'No Account Studio'])
