@@ -47,7 +47,7 @@ async def main():
   async with BrowserSession(user_data_dir=FantiaDef.profile_dir,
                             proxy_server=FANTIA_PROXY_SERVER) as session:
     await guarantee_fantia_login(session.context, FantiaDef.root_url, timeout_s=args.timeout)
-    with FantiaPostStore(FANTIA_DB_PATH) as store:
+    with FantiaPostStore(CRAWLER_DB_PATH) as store:
       store.upsert_post(args.id, url)
       page = await session.new_page()
       note = "ok"
