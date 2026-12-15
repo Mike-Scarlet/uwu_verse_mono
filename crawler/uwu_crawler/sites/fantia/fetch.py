@@ -17,6 +17,11 @@ class FantiaPostGone(Exception):
   """post 页 404：帖子已从站点删除"""
 
 
+class FantiaRateLimited(Exception):
+  """站方 429/403：限流或拒绝访问。爬虫条款（风控迹象）——停下来报告站长，
+  不硬闯；批量层收到这个异常应当整批停，冷却或换出口后续跑"""
+
+
 class FantiaPostPage:
   """post 详情页浏览器封装：打开并等 SSR 就绪，返回整页 HTML"""
 
@@ -27,6 +32,10 @@ class FantiaPostPage:
     resp = await self.page.goto(url)
     if resp is not None and resp.status == 404:
       raise FantiaPostGone(url)
+    if resp is not None and resp.status in (429, 403):
+      # 限流/拒绝当场显形：不让它走到 wait_for_selector 超时（2026-12-15 实证，
+      # 429 页要等满 15s 才报超时，批量层还以为只是慢）
+      raise FantiaRateLimited(f"HTTP {resp.status}: {url}")
     await self._dismiss_age_confirm()
     await self.page.wait_for_selector("script[type='application/ld+json']",
                                       timeout=_CONTENT_WAIT_TIMEOUT, state="attached")
