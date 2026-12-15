@@ -33,7 +33,15 @@ test.describe('home', () => {
 
   test('does not hand the internal address to the browser', async ({ page }) => {
     await page.goto('/media/2')
-    const payload = await page.evaluate(() => JSON.stringify(window.__NUXT__))
+    // 生产的 payload 是 <script id="__NUXT_DATA__"> 的 JSON，window.__NUXT__ 只有开发服务器上有
+    // （第 7 步整体验收对着生产栈跑时抓出来的：老写法在生产上是 undefined，检查整个落空）
+    const payload = await page.evaluate(() => {
+      const data = document.getElementById('__NUXT_DATA__')?.textContent
+      const legacy = (window as unknown as { __NUXT__?: unknown }).__NUXT__
+      if (data === undefined && legacy === undefined) return null
+      return JSON.stringify([data, legacy])
+    })
+    if (payload === null) throw new Error('浏览器侧的 payload（__NUXT_DATA__ 或 window.__NUXT__）不存在，检查落空')
     expect(payload).not.toContain(INTERNAL_API_URL)
     expect(payload).not.toContain('apiInternalUrl')
   })
