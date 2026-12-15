@@ -5,9 +5,10 @@ import type { MediaCard } from '~/generated/api'
 // 里面没有脚本单元（D51），所以 schema 不会递归。
 // flat：去掉卡片自身的边框底色（嵌在别的卡片里、由外层管外观时用）。
 // cover：封面姿势（2026-12-15 站长定：创作者页和搜索的媒体卡靠齐首页封面墙的语言）——
-//   无框、tag 不上卡（全量在媒体页）、类型只留彩色图标（首页 2026-12-14 定的图标方案）、
-//   标题链接抻开盖住整卡，悬停封面放大。首页那面墙不在此列：那里是脚本单元卡包着 flat
-//   的媒体卡，摆法归 main.css 的「首页的封面墙」，两边样子保持一致但 CSS 各住各家。
+//   无框、tag 不上卡（全量在媒体页）、类型徽章收进标题行右端只留彩色图标（2026-12-15 站长定
+//   「左标题右标记」，图标方案首页 2026-12-14 定）、标题链接抻开盖住整卡，悬停封面放大。
+//   首页那面墙不在此列：那里是脚本单元卡包着 flat 的媒体卡，摆法归 main.css 的「首页的封面
+//   墙」，两边样子保持一致但 CSS 各住各家。
 // showCreator：带不带社团名。默认带；媒体创作者页传 false——每卡都重复、链接还自指本页。
 //   默认 true 得 withDefaults 给：纯 Boolean 的 prop 不传会被 Vue 铸成 false 不是 undefined
 //   （CreatorSummary 上踩过一整轮）。
@@ -36,16 +37,17 @@ const mediaLink = computed(() => ({
     <MediaThumb :src="media.thumbnail_url" class="media-card__thumb" />
     <h3 class="media-card__title">
       <NuxtLink :to="mediaLink">{{ media.title }}</NuxtLink>
-    </h3>
-    <p v-if="cover || showCreator" class="media-card__meta">
-      <!-- 封面墙只出图标：颜色分类型（badge--audio 粉 / badge--video 绿，规则在 main.css
-           的封面墙段），文字留给别处的卡片；cover 姿势同墙，也只留图标 -->
-      <span
-        class="badge"
-        :class="`badge--${media.media_type}`"
-      >
+      <!-- cover 姿势的类型徽章收进标题行右端（2026-12-15 站长定的）：左标题右标记，和首页墙
+           「文字在左、属性徽章贴右」同一个节奏；只出图标（首页 2026-12-14 定的图标方案） -->
+      <span v-if="cover" class="badge" :class="`badge--${media.media_type}`">
         <AppIcon :name="iconForMediaType(media.media_type)" :size="12" />
-        <span v-if="!cover" class="badge__label">{{ labelMediaType(media.media_type) }}</span>
+      </span>
+    </h3>
+    <p v-if="!cover || showCreator" class="media-card__meta">
+      <!-- 盒卡姿势的类型徽章带文字；封面墙的图标化规则在 main.css 的封面墙段 -->
+      <span v-if="!cover" class="badge" :class="`badge--${media.media_type}`">
+        <AppIcon :name="iconForMediaType(media.media_type)" :size="12" />
+        <span class="badge__label">{{ labelMediaType(media.media_type) }}</span>
       </span>
       <NuxtLink
         v-if="showCreator"
@@ -137,10 +139,34 @@ const mediaLink = computed(() => ({
   transform: scale(1.05);
 }
 
+/* 标题行：左标题右类型徽章（margin-left:auto 贴右，首页墙同款节奏）；两行标题时徽章垂直居中，
+   标题自己可以收窄换行 */
 .media-card--cover .media-card__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   font-size: 0.85rem;
 }
 
+.media-card--cover .media-card__title a {
+  min-width: 0;
+}
+
+.media-card--cover .media-card__title .badge {
+  flex: none;
+  margin-left: auto;
+  padding: 0.2rem 0.4rem;
+}
+
+.media-card--cover .media-card__title .badge--audio svg {
+  color: var(--color-accent);
+}
+
+.media-card--cover .media-card__title .badge--video svg {
+  color: var(--color-accent-2);
+}
+
+/* 标题的链接抻开盖住整张卡（首页墙同款）：封面点下去就是媒体页；meta 行压在它上面，社团名才点得动 */
 .media-card--cover .media-card__title a::before {
   content: '';
   position: absolute;
@@ -151,19 +177,6 @@ const mediaLink = computed(() => ({
 .media-card--cover .media-card__meta {
   position: relative;
   z-index: 2;
-  font-size: 0.75rem;
-}
-
-.media-card--cover .badge {
-  padding: 0.2rem 0.4rem;
-}
-
-.media-card--cover .badge--audio svg {
-  color: var(--color-accent);
-}
-
-.media-card--cover .badge--video svg {
-  color: var(--color-accent-2);
 }
 
 .media-card--cover .media-card__creator {
