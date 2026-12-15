@@ -78,7 +78,8 @@ useSeoMeta({
         </h2>
         <ul class="card-grid">
           <li v-for="media in results.media" :key="media.id">
-            <MediaCard :media="media" />
+            <!-- 封面姿势（2026-12-15 站长定）：和创作者页、首页的封面墙一种语言；社团名是变化的信息，留着 -->
+            <MediaCard :media="media" cover />
           </li>
         </ul>
       </section>

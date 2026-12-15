@@ -53,9 +53,16 @@ useSeoMeta({
     </p>
     <ul v-else class="card-grid">
       <li v-for="media in list.items" :key="media.id">
-        <!-- 脚本创作者页的卡片点进媒体落他自己的范围（D15，2026-12-15 站长定：
-             「Only scripts by」药丸退役，入口就这一处）；媒体创作者页不带，落全量页 -->
-        <MediaCard :media="media" :author="kind === 'script_creator' ? creator.id : undefined" />
+        <!-- 卡片走封面姿势（2026-12-15 站长定：靠齐首页封面墙的语言，tag 收进媒体页）。
+             脚本创作者页的卡片点进媒体落他自己的范围（D15，2026-12-15 站长定：
+             「Only scripts by」药丸退役，入口就这一处），社团名是变化的信息留着；
+             媒体创作者页不带范围落全量页，社团名每卡都重复还自指本页，关掉 -->
+        <MediaCard
+          :media="media"
+          cover
+          :show-creator="kind !== 'media_creator'"
+          :author="kind === 'script_creator' ? creator.id : undefined"
+        />
       </li>
     </ul>
 
