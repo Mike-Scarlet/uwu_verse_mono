@@ -11,7 +11,7 @@ logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(message)s")
 from uwu_crawler.browser.session import BrowserSession
 from uwu_crawler.sites.fantia.collect import parse_fanclub_list_html
 from uwu_crawler.sites.fantia.consts import FantiaDef
-from uwu_crawler.sites.fantia.fetch import FantiaPostPage
+from uwu_crawler.sites.fantia.fetch import FantiaPostPage, FantiaRateLimited
 from uwu_crawler.sites.fantia.login import guarantee_fantia_login
 from uwu_crawler.sites.fantia.store import FantiaPostStore
 from config import CRAWLER_DB_PATH, DEFAULT_FANCLUB_ID, FANTIA_PROXY_SERVER
@@ -151,7 +151,8 @@ async def main():
       posted_at, updated_at = _split_list_date(card)
       status = store.upsert_discovered(
           card["post_id"], FantiaDef.post_url(card["post_id"]),
-          title=card.get("title") or "", posted_at=posted_at, updated_at=updated_at)
+          title=card.get("title") or "", posted_at=posted_at, updated_at=updated_at,
+          fanclub_id=args.fanclub)
       counts[status] = counts.get(status, 0) + 1
       if status == "seen":
         row = store.get_post(card["post_id"])
@@ -166,4 +167,11 @@ async def main():
     print(f"[collect] 「更新」时间戳有变化 {len(update_signals)} 帖（增量信号，重抓决定权在批量层）："
           f"{sorted(update_signals)}")
 
-asyncio.run(main())
+if __name__ == "__main__":
+  try:
+    asyncio.run(main())
+  except FantiaRateLimited as e:
+    print(f"[collect] {e}")
+    print("[collect] 列表页被站方限流（429/403）——整批停（爬虫条款），冷却或换出口后重跑本脚本续")
+  except KeyboardInterrupt:
+    print("[collect] 中断：已落盘的页都在，重跑本脚本自动续（缓存优先）")

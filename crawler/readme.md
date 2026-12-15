@@ -14,6 +14,10 @@ scripts/            入口脚本
   collect_fanclub.py    fanclub 列表翻页（dry-run 默认，--execute 入库 stat 0）
   fetch_post.py     抓单个 post：整页 HTML 落盘 + 状态库登记
   fetch_fanclub_posts.py  批量 fetch discovered 队列（dry-run 默认，--execute）
+  harvest_fanclubs.py   多创作者编排入口（2026-12-14 加）：单 Playwright 会话轮流
+                        collect + fetch，把几家 fanclub 的 post HTML 囤进本地缓存；
+                        两阶段先列表后帖子，全局共用一只温和间隔表；收 id 或地址，
+                        dry-run 默认每家只翻第 1 页报数量
   parse_post.py     离线解析：HTML -> 结构化 JSON
   parse_fanclub_posts.py  批量离线解析（零网络，不触批量纪律；--include-resolved
                           重出 stat 3，之后需重跑 resolve 收口）
@@ -48,6 +52,11 @@ pip install -r requirements.txt
 ```
 # 登录一次（登录过期重跑即可；窗口里登录+点年龄确认，完成后自动收尾）
 python scripts/login_fantia.py
+
+# 多家创作者一起囤：先每家翻完列表入库（stat 0，fanclub_id 落家），再逐家把
+# discovered 队列抓成 HTML（stat 1）。单会话、全局温和间隔；dry-run 默认，
+# --execute 真跑；中断重跑自动续（页和帖都缓存优先）
+python scripts/harvest_fanclubs.py --execute https://fantia.jp/fanclubs/17183 12345
 
 # 抓一个 post（登录是硬需求：匿名连全年齢帖正文都拿不到）
 # 缓存优先：本地已有 HTML 就不请求页面（改解析方案时重跑 parse 即可），--refresh 强制重抓

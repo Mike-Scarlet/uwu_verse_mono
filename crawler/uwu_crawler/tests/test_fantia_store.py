@@ -85,22 +85,36 @@ def test_pending_parse_queue(tmp_path):
     assert sorted(p.post_id for p in store.pending_parse(include_deferred=True)) == [1, 2]
 
 
+def test_pending_fetch_includes_failed(tmp_path):
+  """fetch 队列收 -1 失败帖：重跑自动补（缓存优先跳过已囤的，剩下的 upsert_post 重置回 1）"""
+  with _store(tmp_path) as store:
+    store.upsert_post(1, "https://fantia.jp/posts/1")
+    store.mark_fetch_failed(1)
+    assert [p.post_id for p in store.pending_fetch()] == [1]
+    store.upsert_post(1, "https://fantia.jp/posts/1")
+    assert store.get_post(1).stat == int(Stat.FETCHED)
+
+
 def test_discovered_flow(tmp_path):
   """collect：stat 0 新行/刷新；已处理行 meta 不动（列表占位标题不覆盖干净标题）"""
   with _store(tmp_path) as store:
     assert store.upsert_discovered(9, "https://fantia.jp/posts/9",
-                                   title="リスト占位", updated_at="2026-12-07 23:18") == "new"
+                                   title="リスト占位", updated_at="2026-12-07 23:18",
+                                   fanclub_id=17183) == "new"
     row = store.get_post(9)
     assert row.stat == int(Stat.DISCOVERED) and row.title == "リスト占位"
+    assert row.fanclub_id == 17183   # collect 时落家（fetch 队列按它分队）
 
     assert store.upsert_discovered(9, "https://fantia.jp/posts/9",
-                                   title="リスト占位2", updated_at="2026-12-08 00:00") == "refreshed"
+                                   title="リスト占位2", updated_at="2026-12-08 00:00",
+                                   fanclub_id=17183) == "refreshed"
     assert store.get_post(9).title == "リスト占位2"
 
     # 走到 PARSED 后再 collect：列表 meta 不覆盖解析产物，只刷 last_seen
     store.upsert_post(9, "https://fantia.jp/posts/9")
     store.save_parsed(9, {"title": "干净标题", "fanclub_id": 287291})
     assert store.upsert_discovered(9, "https://fantia.jp/posts/9",
-                                   title="リスト占位3") == "seen"
+                                   title="リスト占位3", fanclub_id=17183) == "seen"
     row = store.get_post(9)
     assert row.stat == int(Stat.PARSED) and row.title == "干净标题"
+    assert row.fanclub_id == 287291   # seen 分支不动 meta（parse 落的更权威）

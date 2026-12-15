@@ -9,7 +9,7 @@ logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(message)s")
 
 from uwu_crawler.browser.session import BrowserSession
 from uwu_crawler.sites.fantia.consts import FantiaDef
-from uwu_crawler.sites.fantia.fetch import FantiaPostGone, FantiaPostPage
+from uwu_crawler.sites.fantia.fetch import FantiaPostGone, FantiaPostPage, FantiaRateLimited
 from uwu_crawler.sites.fantia.login import guarantee_fantia_login
 from uwu_crawler.sites.fantia.store import FantiaPostStore
 from config import CRAWLER_DB_PATH, FANTIA_PROXY_SERVER
@@ -38,14 +38,18 @@ async def main():
     queue = store.pending_fetch()
     if args.fanclub:
       queue = [p for p in queue if p.fanclub_id == args.fanclub]
-    cached = [p for p in queue if os.path.exists(FantiaDef.post_html_path(p.post_id))]
-    cached_ids = {p.post_id for p in cached}
+    cached_ids = set()
+    for p in queue:
+      if os.path.exists(FantiaDef.post_html_path(p.post_id)):
+        cached_ids.add(p.post_id)
+        # HTML 已在盘上但登记被打断（落盘->登记窗口被杀）：补登记收回流程，零网络
+        store.upsert_post(p.post_id, p.url)
     to_fetch = [p for p in queue if p.post_id not in cached_ids]
     if args.limit:
       to_fetch = to_fetch[: args.limit]
 
   total = len(queue)
-  skip = len(cached)
+  skip = len(cached_ids)
   est_min = len(to_fetch) * (args.interval + 3) / 60
   print(f"[fetch-all] 队列 {total} 帖（缓存已有 {skip} 跳过），拟抓 {len(to_fetch)} 帖，"
         f"串行间隔 {args.interval}s，预计 ≈{est_min:.0f} 分钟")
@@ -88,4 +92,11 @@ async def main():
   print(f"[fetch-all] 完事：ok {ok} / 404 {gone} / 失败 {fail}；失败帖重跑本脚本自动补"
         f"（缓存优先，成功的不会再请求）")
 
-asyncio.run(main())
+if __name__ == "__main__":
+  try:
+    asyncio.run(main())
+  except FantiaRateLimited as e:
+    print(f"[fetch-all] {e}")
+    print("[fetch-all] 被站方限流（429/403）——整批停（爬虫条款），冷却或换出口后重跑本脚本续")
+  except KeyboardInterrupt:
+    print("[fetch-all] 中断：已落盘的帖都在，重跑本脚本自动续（缓存优先）")

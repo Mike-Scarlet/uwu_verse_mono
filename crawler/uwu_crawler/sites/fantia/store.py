@@ -65,10 +65,14 @@ class FantiaPostStore:
 
   def upsert_discovered(self, post_id: int, url: str, title: str = "",
                         posted_at: str = "", updated_at: str = "",
+                        fanclub_id: int = 0,
                         now: Optional[float] = None) -> str:
     """collect 入口（stat 0）：新行插入列表 meta；stat 0 旧行刷新列表 meta
     （列表标题是占位，「更新」时间戳变新是增量信号）；已过 collect 的行
     （stat>0）meta 不动——详情页字段比列表卡权威，只刷新 last_seen。
+    fanclub_id 在 collect 时就落库（post 详情页地址里没有 club，只有列表页
+    知道它出自哪家）——批量层按 club 分 fetch 队列靠这个字段；parse 阶段会
+    用详情页埋点 JSON 的同值覆盖，两边天然一致。
     返回 "new" / "refreshed" / "seen"。"""
     if now is None:
       now = time.time()
@@ -76,7 +80,8 @@ class FantiaPostStore:
     if cur is None:
       self.db.InsertRecord(FantiaPostItem(
           post_id=post_id, url=url, title=title, posted_at=posted_at,
-          updated_at=updated_at, stat=int(Stat.DISCOVERED),
+          updated_at=updated_at, fanclub_id=fanclub_id,
+          stat=int(Stat.DISCOVERED),
           first_seen=now, last_seen=now), on_conflict="OR IGNORE")
       self.db.Commit()
       return "new"
@@ -85,8 +90,10 @@ class FantiaPostStore:
       item.title = title
       item.posted_at = posted_at
       item.updated_at = updated_at
+      item.fanclub_id = fanclub_id
       item.last_seen = now
-      self.db.RecordFieldChanged(item, ["title", "posted_at", "updated_at", "last_seen"])
+      self.db.RecordFieldChanged(item, ["title", "posted_at", "updated_at",
+                                        "fanclub_id", "last_seen"])
       self.db.Commit()
       return "refreshed"
     item = FantiaPostItem(post_id=post_id)
@@ -96,8 +103,12 @@ class FantiaPostStore:
     return "seen"
 
   def pending_fetch(self) -> list[FantiaPostItem]:
-    """collect 出的待抓队列（stat 0 discovered；wrapper 按主键升序 = 旧帖在前）"""
-    return self.db.QueryRecords(FantiaPostItem, where="stat = ?", params=(int(Stat.DISCOVERED),))
+    """collect 出的待抓队列（stat 0 discovered + -1 fetch 失败；wrapper 按主键
+    升序 = 旧帖在前）。失败帖一起入队，重跑 fetch 才兑现「失败帖重跑自动补」——
+    upsert_post 会把它重置回 FETCHED 重走；-1 且 HTML 已落盘的由缓存优先兜底跳过"""
+    return self.db.QueryRecords(FantiaPostItem,
+                                where="stat in (?, ?)",
+                                params=(int(Stat.DISCOVERED), int(Stat.FETCH_FAILED)))
 
   def pending_parse(self, include_deferred: bool = False) -> list[FantiaPostItem]:
     """待解析的 post（FETCHED，页面已存本地，可离线重试）；

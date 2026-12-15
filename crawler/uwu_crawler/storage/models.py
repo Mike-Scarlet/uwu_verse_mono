@@ -20,7 +20,7 @@ class FantiaPostItem:
     -1 = fetch 失败  -2 = parse 失败
   """
   post_id: int = Field(primary_key=True)
-  fanclub_id: int = Field(not_null=True, default=0)   # parse 阶段回填（埋点 JSON 里有）
+  fanclub_id: int = Field(not_null=True, default=0)   # collect 时按来源列表页落库；parse 再用埋点 JSON 覆盖（同值）
   url: str = Field(not_null=True, default="")
   title: str = Field(not_null=True, default="")       # parse 阶段回填（DOM h1，干净标题）
   posted_at: str = Field(not_null=True, default="")   # JSON-LD datePublished，ISO 文本原样保留
