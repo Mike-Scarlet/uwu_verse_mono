@@ -555,7 +555,7 @@ img {
 }
 
 /* 媒体卡、单元体、作者行的头和媒体卡的 meta 行退场，孩子们直接进卡片的网格
-   （meta 行退场是为了让里面的类型徽章自己进格子，社团链接照旧藏在下面） */
+   （meta 行退场是为了让里面的类型徽章自己进格子；盒卡退役后 flat 的卡里只剩徽章，没有别的） */
 .site-main:has(.script-list--grid) .script-unit--card :is(
     .script-unit__media,
     .script-unit__body,
@@ -646,11 +646,9 @@ img {
   z-index: 1;
 }
 
-/* 媒体的 tag、日期、meta 行里自带的社团链接卡片上不出——社团由单元头的作者行出，别重复；
-   来源帖链接和「去脚本页」也收掉（入口在媒体页里，一层点击之外）；详情页都有这些 */
+/* 日期、来源帖链接和「去脚本页」卡片上不出（入口在媒体页里，一层点击之外）；详情页都有这些。
+   媒体卡的 tag 和社团链接原先也在这张清单里——盒卡退役（2026-12-15）后 flat 的卡里不再有它们 */
 .site-main:has(.script-list--grid) .script-unit--card :is(
-    .media-card__creator,
-    .tag-list,
     .script-unit__date,
     .script-unit__post-link,
     .script-unit__page
@@ -712,10 +710,6 @@ img {
   grid-row: 3;
   justify-self: end;
   padding: 0.2rem 0.4rem;
-}
-
-.site-main:has(.script-list--grid) .script-unit--card .media-card__meta .badge .badge__label {
-  display: none;
 }
 
 .site-main:has(.script-list--grid) .script-unit--card .media-card__meta .badge--audio svg {
