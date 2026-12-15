@@ -71,7 +71,8 @@ useSeoMeta({
         </h2>
         <ul class="search-page__creators">
           <li v-for="creator in results.media_creators" :key="creator.id">
-            <CreatorSummary :creator="creator" kind="media_creator" heading="h3" />
+            <!-- 只给名字的链接，站外链接不出（showLinks 见 CreatorSummary） -->
+            <CreatorSummary :creator="creator" kind="media_creator" heading="h3" :show-links="false" />
           </li>
         </ul>
       </section>
@@ -87,7 +88,7 @@ useSeoMeta({
         </h2>
         <ul class="search-page__creators">
           <li v-for="creator in results.script_creators" :key="creator.id">
-            <CreatorSummary :creator="creator" kind="script_creator" heading="h3" />
+            <CreatorSummary :creator="creator" kind="script_creator" heading="h3" :show-links="false" />
           </li>
         </ul>
       </section>
