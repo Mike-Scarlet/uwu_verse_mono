@@ -46,9 +46,10 @@ export default defineNuxtConfig({
       proxy: {
         '/api': { target: goDevUrl, changeOrigin: true },
       },
-      // 两套开发服务器并存时（验收那套的构建目录是 .nuxt-e2e，见下面的 buildDir），各自都不能把
-      // 对方写出来的产物当成自己的源码变更——实测会热重载风暴，一边挂掉一边起不来
-      watch: { ignored: ['.nuxt/**', '.nuxt-e2e/**'] },
+      // 多套开发服务器并存时（验收那套的构建目录是 .nuxt-e2e、回灌试看那套是 .nuxt-crawler，
+      // 见下面的 buildDir），各自都不能把对方写出来的产物当成自己的源码变更——
+      // 实测会热重载风暴，一边挂掉一边起不来
+      watch: { ignored: ['.nuxt/**', '.nuxt-e2e/**', '.nuxt-crawler/**'] },
     },
   },
 
