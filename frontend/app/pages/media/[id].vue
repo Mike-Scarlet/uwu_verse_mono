@@ -38,7 +38,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <MediaBlock :media="media" :script-units="units" :scoped="author !== null">
+  <MediaBlock :media="media" :script-units="units">
     <template #scope>
       <p v-if="author" class="media-page__scope">
         Showing only scripts by {{ author.name }}.

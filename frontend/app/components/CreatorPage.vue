@@ -53,7 +53,9 @@ useSeoMeta({
     </p>
     <ul v-else class="card-grid">
       <li v-for="media in list.items" :key="media.id">
-        <MediaCard :media="media" />
+        <!-- 脚本创作者页的卡片点进媒体落他自己的范围（D15，2026-12-15 站长定：
+             「Only scripts by」药丸退役，入口就这一处）；媒体创作者页不带，落全量页 -->
+        <MediaCard :media="media" :author="kind === 'script_creator' ? creator.id : undefined" />
       </li>
     </ul>
 

@@ -4,7 +4,14 @@ import type { MediaCard } from '~/generated/api'
 // 媒体卡片：铺开媒体时用的那一块，缩略图加作品名称（第 8 节）。
 // 里面没有脚本单元（D51），所以 schema 不会递归。
 // flat：去掉卡片自身的边框底色（嵌在别的卡片里、由外层管外观时用）。
-defineProps<{ media: MediaCard; flat?: boolean }>()
+// author：脚本创作者 id（D15）。script creator 页的卡片带它，点进媒体落在他自己的范围
+// （媒体创作者页和首页不传，落全量页）。整卡可点走的就是标题这个链接，query 跟着它走。
+const props = defineProps<{ media: MediaCard; flat?: boolean; author?: number }>()
+
+const mediaLink = computed(() => ({
+  path: `/media/${props.media.id}`,
+  query: props.author === undefined ? undefined : { author: String(props.author) },
+}))
 </script>
 
 <template>
@@ -12,7 +19,7 @@ defineProps<{ media: MediaCard; flat?: boolean }>()
     <!-- 缩略图的盒子定了宽高比，标题和创作者在下面。tag 页后做，这里只列文字 -->
     <MediaThumb :src="media.thumbnail_url" class="media-card__thumb" />
     <h3 class="media-card__title">
-      <NuxtLink :to="`/media/${media.id}`">{{ media.title }}</NuxtLink>
+      <NuxtLink :to="mediaLink">{{ media.title }}</NuxtLink>
     </h3>
     <p class="media-card__meta">
       <!-- 首页的封面墙只出图标：颜色分类型（badge--audio 粉 / badge--video 绿，规则在 main.css

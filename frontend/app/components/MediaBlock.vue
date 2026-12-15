@@ -3,15 +3,13 @@ import type { MediaBlock, ScriptUnitBlock } from '~/generated/api'
 
 // 媒体块：媒体自己的信息加下载方式，再加这一页要显示的脚本单元（契约里的 MediaBlock）。
 // 字段是媒体卡片的全部，只在媒体页和脚本单元页上出，列表里用的是媒体卡片。
-// scriptUnits：这一页要显示的脚本单元，媒体页两种范围（D15）在这里就已经筛好了。不传就不出脚本那一节，
-// 脚本单元页只要媒体自己的信息（下载方式、tag）。
-// scoped：给的脚本单元已经是单个作者的范围，每个单元旁边「只看这位作者」的链接就不用出了。
+// scriptUnits：这一页要显示的脚本单元，媒体页两种范围（D15）在页面里就已经筛好了。不传就不出脚本那一节，
+// 脚本单元页只要媒体自己的信息（下载方式、tag）。单作者范围的提示横幅走 scope 插槽，媒体页自己放。
 // heading：标题用什么标签。媒体页上是页面的 h1，脚本单元页上是 h2。
 // scope 插槽：脚本那一节上面的一行，媒体页放「现在只看某位作者，看全部」的提示。
 const props = defineProps<{
   media: MediaBlock
   scriptUnits?: ScriptUnitBlock[]
-  scoped?: boolean
   heading?: 'h1' | 'h2'
 }>()
 
@@ -73,14 +71,6 @@ const subheadTag = computed(() => (titleTag.value === 'h1' ? 'h2' : 'h3'))
       <ol v-else class="script-list">
         <li v-for="unit in scriptUnits" :key="unit.id" class="media-block__unit">
           <ScriptUnitBlock :unit="unit" show-link />
-          <NuxtLink
-            v-if="!scoped"
-            :to="{ path: `/media/${media.id}`, query: { author: unit.script_creator.id } }"
-            class="media-block__scope"
-          >
-            <AppIcon name="user" :size="12" />
-            <span>Only scripts by {{ unit.script_creator.name }}</span>
-          </NuxtLink>
         </li>
       </ol>
     </section>
@@ -178,27 +168,6 @@ const subheadTag = computed(() => (titleTag.value === 'h1' ? 'h2' : 'h3'))
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
-}
-
-.media-block__scope {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  align-self: flex-start;
-  padding: 0.22rem 0.7rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  color: var(--color-muted);
-  font-size: 0.8rem;
-  font-weight: 600;
-  transition:
-    border-color 0.15s var(--ease),
-    color 0.15s var(--ease);
-}
-
-.media-block__scope:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
 }
 
 @media (max-width: 40rem) {

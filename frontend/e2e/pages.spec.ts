@@ -147,18 +147,10 @@ test.describe('not found', () => {
 })
 
 test.describe('media page', () => {
-  test('shows every author, with a link into each author’s scope', async ({ page, request }) => {
+  test('shows every author’s scripts', async ({ page, request }) => {
     await page.goto('/media/2')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Two Authors Work')
     await expect(units(page)).toHaveCount(2)
-    await expect(page.getByRole('link', { name: 'Only scripts by Dave Scripts', exact: true })).toHaveAttribute(
-      'href',
-      '/media/2?author=1',
-    )
-    await expect(page.getByRole('link', { name: 'Only scripts by Erin', exact: true })).toHaveAttribute(
-      'href',
-      '/media/2?author=2',
-    )
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', '/media/2')
     await expectServerRendered(request, '/media/2', 'Two Authors Work')
   })
@@ -170,16 +162,15 @@ test.describe('media page', () => {
     await expect(page.locator('.script-unit').getByRole('link', { name: 'Erin', exact: true })).toBeVisible()
     await expect(page.locator('.media-page__scope')).toContainText('Showing only scripts by Erin.')
     await expect(page.getByRole('link', { name: 'Show all scripts', exact: true })).toHaveAttribute('href', '/media/2')
-    // 范围已经是单个作者了，每个单元旁边的缩小链接不出
-    await expect(page.getByRole('link', { name: /Only scripts by/ })).toHaveCount(0)
     // 带 author 的那页 canonical 指回不带参数的（D15）
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', '/media/2')
     await expectServerRendered(request, '/media/2?author=2', 'Showing only scripts by Erin.')
   })
 
-  test('narrows and widens by clicking', async ({ page }) => {
-    await page.goto('/media/2')
-    await page.getByRole('link', { name: 'Only scripts by Erin', exact: true }).click()
+  test('coming from a script creator’s page lands in their scope, and widens back (D15)', async ({ page }) => {
+    // Erin（脚本创作者 2）页上的卡片点进媒体，落的是她自己的范围
+    await page.goto('/script_creator/2')
+    await page.getByRole('link', { name: 'Two Authors Work', exact: true }).click()
     await expect(page).toHaveURL('/media/2?author=2')
     await expect(units(page)).toHaveCount(1)
     await page.getByRole('link', { name: 'Show all scripts', exact: true }).click()
@@ -320,9 +311,12 @@ test.describe('clicking through', () => {
     await expect(page.locator('.media-block__title')).toBeVisible()
   })
 
-  test('media → one author → script creator → media → media creator', async ({ page }) => {
-    await page.goto('/media/2')
-    await page.getByRole('link', { name: 'Only scripts by Erin', exact: true }).click()
+  test('script creator → media (scoped) → script creator → media → media creator', async ({ page }) => {
+    // 从 Erin（脚本创作者 2）页点进媒体落她自己的范围（D15 的入口，药丸退役了）；
+    // 媒体块里她的名字再回创作者页；创作者页的卡片同样带着范围进来；
+    // 最后媒体块里的社团名字链到媒体创作者页
+    await page.goto('/script_creator/2')
+    await page.getByRole('link', { name: 'Two Authors Work', exact: true }).click()
     await expect(page).toHaveURL('/media/2?author=2')
     await expect(units(page)).toHaveCount(1)
 
@@ -331,7 +325,7 @@ test.describe('clicking through', () => {
     await expect(cards(page).first()).toBeVisible()
 
     await cards(page).first().locator('.media-card__title a').click()
-    await expect(page).toHaveURL(/\/media\/\d+$/)
+    await expect(page).toHaveURL(/\/media\/\d+\?author=2$/)
 
     // 这部媒体是谁的由数据决定，不写死；要点是媒体块里的创作者名字链到媒体创作者页
     await page.locator('.media-block__by a').first().click()
