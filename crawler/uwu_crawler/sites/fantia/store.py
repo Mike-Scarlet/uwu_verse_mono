@@ -63,16 +63,25 @@ class FantiaPostStore:
   def get_post(self, post_id: int) -> Optional[FantiaPostItem]:
     return self.db.QueryOne(FantiaPostItem, where="post_id = ?", params=(post_id,))
 
+  def commit(self):
+    """显式落盘：攒批提交时由调用方在批尾调（sqlite 每次 COMMIT 一次 fsync，
+    6057 卡逐条提交 ≈15 分钟，攒批后整批一次）"""
+    self.db.Commit()
+
   def upsert_discovered(self, post_id: int, url: str, title: str = "",
                         posted_at: str = "", updated_at: str = "",
                         fanclub_id: int = 0,
-                        now: Optional[float] = None) -> str:
+                        now: Optional[float] = None,
+                        commit: bool = True) -> str:
     """collect 入口（stat 0）：新行插入列表 meta；stat 0 旧行刷新列表 meta
     （列表标题是占位，「更新」时间戳变新是增量信号）；已过 collect 的行
     （stat>0）meta 不动——详情页字段比列表卡权威，只刷新 last_seen。
     fanclub_id 在 collect 时就落库（post 详情页地址里没有 club，只有列表页
     知道它出自哪家）——批量层按 club 分 fetch 队列靠这个字段；parse 阶段会
     用详情页埋点 JSON 的同值覆盖，两边天然一致。
+    commit=False 跳过内部提交，攒批由调用方批尾 store.commit()（代价：批间
+    被杀丢一批卡，重走缓存页即可补回）。同连接的后续读（get_post 对增量
+    信号的比对）看得见未提交写，不受影响。
     返回 "new" / "refreshed" / "seen"。"""
     if now is None:
       now = time.time()
@@ -83,7 +92,8 @@ class FantiaPostStore:
           updated_at=updated_at, fanclub_id=fanclub_id,
           stat=int(Stat.DISCOVERED),
           first_seen=now, last_seen=now), on_conflict="OR IGNORE")
-      self.db.Commit()
+      if commit:
+        self.db.Commit()
       return "new"
     if int(cur.stat) == int(Stat.DISCOVERED):
       item = FantiaPostItem(post_id=post_id)
@@ -94,12 +104,14 @@ class FantiaPostStore:
       item.last_seen = now
       self.db.RecordFieldChanged(item, ["title", "posted_at", "updated_at",
                                         "fanclub_id", "last_seen"])
-      self.db.Commit()
+      if commit:
+        self.db.Commit()
       return "refreshed"
     item = FantiaPostItem(post_id=post_id)
     item.last_seen = now
     self.db.RecordFieldChanged(item, ["last_seen"])
-    self.db.Commit()
+    if commit:
+      self.db.Commit()
     return "seen"
 
   def pending_fetch(self) -> list[FantiaPostItem]:

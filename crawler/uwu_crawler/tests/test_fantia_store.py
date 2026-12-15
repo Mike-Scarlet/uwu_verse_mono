@@ -95,6 +95,24 @@ def test_pending_fetch_includes_failed(tmp_path):
     assert store.get_post(1).stat == int(Stat.FETCHED)
 
 
+def test_deferred_commit_batches(tmp_path):
+  """攒批提交：commit=False 只写不落盘（新连接看不见），store.commit() 后才持久。
+  同连接的读（增量信号比对用的 get_post）看得见未提交写"""
+  import sqlite3 as sq3
+  db_path = str(tmp_path / "test_fantia.db")
+  with FantiaPostStore(db_path) as store:
+    store.upsert_discovered(1, "https://fantia.jp/posts/1", title="t",
+                            fanclub_id=17183, commit=False)
+    assert store.get_post(1).title == "t"   # 同连接看得见
+    outsider = sq3.connect(db_path)
+    assert outsider.execute("select count(*) from FantiaPostItem").fetchone()[0] == 0
+    outsider.close()
+    store.commit()
+  outsider = sq3.connect(db_path)
+  assert outsider.execute("select title from FantiaPostItem").fetchone() == ("t",)
+  outsider.close()
+
+
 def test_discovered_flow(tmp_path):
   """collect：stat 0 新行/刷新；已处理行 meta 不动（列表占位标题不覆盖干净标题）"""
   with _store(tmp_path) as store:

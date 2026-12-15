@@ -162,13 +162,14 @@ async def main():
         status = store.upsert_discovered(
             card["post_id"], FantiaDef.post_url(card["post_id"]),
             title=card.get("title") or "", posted_at=posted_at,
-            updated_at=updated_at, fanclub_id=club_id)
+            updated_at=updated_at, fanclub_id=club_id, commit=False)
         stat[status] = stat.get(status, 0) + 1
         if status == "seen":
           row = store.get_post(card["post_id"])
           new_ts, old_ts = _norm_ts(updated_at), _norm_ts(row.updated_at)
           if new_ts and old_ts and new_ts != old_ts:
             stat["signals"].append(card["post_id"])
+      store.commit()   # 一家攒一批：6000 卡逐条 fsync ≈15 分钟，整批一次提交
     collect_stats[club_id] = stat
 
   # ---- 阶段 1：每家翻列表（dry-run 只第 1 页报数量） ----
