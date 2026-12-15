@@ -66,7 +66,6 @@ export default defineNuxtConfig({
     '/': { swr: pageCacheSeconds },
     '/media/**': { swr: pageCacheSeconds },
     '/media_creator/**': { swr: pageCacheSeconds },
-    '/script/**': { swr: pageCacheSeconds },
     '/script_creator/**': { swr: pageCacheSeconds },
   },
 })

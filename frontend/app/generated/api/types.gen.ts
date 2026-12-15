@@ -489,44 +489,6 @@ export type GetMediaResponses = {
 
 export type GetMediaResponse = GetMediaResponses[keyof GetMediaResponses];
 
-export type GetScriptUnitData = {
-    body?: never;
-    path: {
-        /**
-         * 记录的 id
-         */
-        id: number;
-    };
-    query?: never;
-    url: '/api/script_units/{id}';
-};
-
-export type GetScriptUnitErrors = {
-    /**
-     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数
-     */
-    400: Error;
-    /**
-     * 不存在（40401）：没有这条记录，或者它是隐藏的（D30）。分页接口上，页码大于总页数也是 404（40402）； 列表本来是空的时候第 1 页照常返回，只是没有条目
-     */
-    404: Error;
-    /**
-     * 服务端内部错误（50001）
-     */
-    500: Error;
-};
-
-export type GetScriptUnitError = GetScriptUnitErrors[keyof GetScriptUnitErrors];
-
-export type GetScriptUnitResponses = {
-    /**
-     * 这个脚本单元
-     */
-    200: ScriptUnitBlock;
-};
-
-export type GetScriptUnitResponse = GetScriptUnitResponses[keyof GetScriptUnitResponses];
-
 export type ListScriptUnitsData = {
     body?: never;
     path?: never;

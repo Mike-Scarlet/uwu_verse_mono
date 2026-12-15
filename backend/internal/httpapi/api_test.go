@@ -693,99 +693,12 @@ func TestGetMedia(t *testing.T) {
 
 // ── 脚本单元 ──────────────────────────────────────────────────
 
-func TestGetScriptUnit(t *testing.T) {
-	var unit gen.ScriptUnitBlock
-	decode(t, "/api/script_units/4", call(t, "/api/script_units/4", 200), &unit)
-
-	t.Run("同一个脚本发在两个平台", func(t *testing.T) {
-		if unit.ID != 4 {
-			t.Fatalf("拿到了单元 %d", unit.ID)
-		}
-		want := []gen.Post{
-			{URL: "https://fantia.example/posts/60004", Platform: "fantia", IsFree: false, PublishedAt: unit.Posts[0].PublishedAt},
-			{URL: "https://fanbox.example/posts/60005", Platform: "fanbox", IsFree: true, PublishedAt: unit.Posts[1].PublishedAt},
-		}
-		if !reflect.DeepEqual(unit.Posts, want) {
-			t.Fatalf("posts = %+v", unit.Posts)
-		}
-		if unit.Posts[0].PublishedAt == nil || unit.Posts[1].PublishedAt == nil {
-			t.Fatal("两条 post 的 published_at 都该有值")
-		}
-	})
-
-	t.Run("单元的发布时间取最早的那条 post", func(t *testing.T) {
-		// post 4（付费）比 post 5（免费）早一天
-		if unit.PublishedAt == nil {
-			t.Fatal("published_at 是 null")
-		}
-		if *unit.PublishedAt != *unit.Posts[0].PublishedAt {
-			t.Fatalf("published_at = %v，要等于第一条 post 的 %v", unit.PublishedAt, *unit.Posts[0].PublishedAt)
-		}
-	})
-
-	t.Run("脚本种类按清单里的顺序", func(t *testing.T) {
-		want := []gen.ScriptKind{gen.L0, gen.CYC, gen.PST} // 不是字母序：字母序会把 CYC 排最前
-		if !reflect.DeepEqual(unit.ScriptKinds, want) {
-			t.Fatalf("script_kinds = %+v，要 %+v", unit.ScriptKinds, want)
-		}
-	})
-
-	t.Run("带着媒体卡片和脚本创作者", func(t *testing.T) {
-		if unit.Media.ID != 3 || unit.Media.Title != "Two Platforms Work" {
-			t.Fatalf("media = %+v", unit.Media)
-		}
-		if unit.ScriptCreator.ID != 1 || unit.ScriptCreator.Name != "Dave Scripts" {
-			t.Fatalf("script_creator = %+v", unit.ScriptCreator)
-		}
-		// 媒体卡片里带着媒体创作者摘要，两个口径靠它互相通
-		if unit.Media.MediaCreator.ID != 2 {
-			t.Fatalf("media.media_creator = %+v", unit.Media.MediaCreator)
-		}
-	})
-
-	t.Run("认不出脚本种类的是空数组", func(t *testing.T) {
-		var got gen.ScriptUnitBlock
-		decode(t, "/api/script_units/7", call(t, "/api/script_units/7", 200), &got)
-		if got.ScriptKinds == nil {
-			t.Fatal("script_kinds 是 null，要 []")
-		}
-		wantSlice(t, "script_kinds", got.ScriptKinds)
-		if len(got.Posts) != 1 || !got.Posts[0].IsFree || got.Posts[0].URL != "https://fantia.example/posts/60008" {
-			t.Fatalf("posts = %+v，要一条免费的 60008", got.Posts)
-		}
-	})
-
-	t.Run("合集帖在两个单元下各是一条", func(t *testing.T) {
-		// post 6 和 7 是同一条合集帖，分别挂在单元 5 和 6 下
-		for _, id := range []int64{5, 6} {
-			var got gen.ScriptUnitBlock
-			decode(t, "/api/script_units", call(t, fmt.Sprintf("/api/script_units/%d", id), 200), &got)
-			if len(got.Posts) != 1 || got.Posts[0].URL != "https://fanbox.example/posts/60006" || got.Posts[0].IsFree {
-				t.Fatalf("单元 %d 的 posts = %+v，要一条付费的 60006", id, got.Posts)
-			}
-		}
-	})
-
-	t.Run("没有发布时间", func(t *testing.T) {
-		// 单元 12 的 post 13 没有发布时间：post 上是 null，单元上也是 null
-		var got gen.ScriptUnitBlock
-		decode(t, "/api/script_units/12", call(t, "/api/script_units/12", 200), &got)
-		if got.PublishedAt != nil || len(got.Posts) != 1 || got.Posts[0].PublishedAt != nil {
-			t.Fatalf("published_at = %v，posts = %+v", got.PublishedAt, got.Posts)
-		}
-	})
-
-	t.Run("隐藏的单元当作不存在", func(t *testing.T) {
-		callError(t, "/api/script_units/10", 404, 40401)
-	})
-
-	t.Run("脚本创作者隐藏了的单元也当作不存在", func(t *testing.T) {
-		callError(t, "/api/script_units/11", 404, 40401)
-	})
-}
-
 func TestListScriptUnits(t *testing.T) {
 	all := allScriptUnits(t)
+	byID := make(map[int64]gen.ScriptUnitBlock, len(all))
+	for _, u := range all {
+		byID[u.ID] = u
+	}
 
 	t.Run("最新的在前", func(t *testing.T) {
 		// 单元 12 的 post 没有发布时间，按收录时间算（12 小时前），是最新的。
@@ -833,6 +746,70 @@ func TestListScriptUnits(t *testing.T) {
 			t.Fatalf("posts = %+v，要 %+v", first.Posts, want)
 		}
 		wantSlice(t, "script_kinds", all[1].ScriptKinds, gen.L0)
+	})
+
+	t.Run("同一个脚本发在两个平台，单元发布时间取最早的那条", func(t *testing.T) {
+		// 单元 4 的 post 4（付费）比 post 5（免费）早一天
+		unit := byID[4]
+		want := []gen.Post{
+			{URL: "https://fantia.example/posts/60004", Platform: "fantia", IsFree: false, PublishedAt: unit.Posts[0].PublishedAt},
+			{URL: "https://fanbox.example/posts/60005", Platform: "fanbox", IsFree: true, PublishedAt: unit.Posts[1].PublishedAt},
+		}
+		if !reflect.DeepEqual(unit.Posts, want) {
+			t.Fatalf("posts = %+v，要 %+v", unit.Posts, want)
+		}
+		if unit.PublishedAt == nil || *unit.PublishedAt != *unit.Posts[0].PublishedAt {
+			t.Fatalf("published_at = %v，要等于第一条 post 的 %v", unit.PublishedAt, *unit.Posts[0].PublishedAt)
+		}
+	})
+
+	t.Run("脚本种类按清单里的顺序", func(t *testing.T) {
+		want := []gen.ScriptKind{gen.L0, gen.CYC, gen.PST} // 不是字母序：字母序会把 CYC 排最前
+		if !reflect.DeepEqual(byID[4].ScriptKinds, want) {
+			t.Fatalf("script_kinds = %+v，要 %+v", byID[4].ScriptKinds, want)
+		}
+	})
+
+	t.Run("媒体卡片带着媒体创作者摘要，两个口径靠它互相通", func(t *testing.T) {
+		unit := byID[4]
+		if unit.Media.ID != 3 || unit.Media.Title != "Two Platforms Work" {
+			t.Fatalf("media = %+v", unit.Media)
+		}
+		if unit.ScriptCreator.ID != 1 || unit.ScriptCreator.Name != "Dave Scripts" {
+			t.Fatalf("script_creator = %+v", unit.ScriptCreator)
+		}
+		if unit.Media.MediaCreator.ID != 2 {
+			t.Fatalf("media.media_creator = %+v", unit.Media.MediaCreator)
+		}
+	})
+
+	t.Run("认不出脚本种类的是空数组", func(t *testing.T) {
+		got := byID[7]
+		if got.ScriptKinds == nil {
+			t.Fatal("script_kinds 是 null，要 []")
+		}
+		wantSlice(t, "script_kinds", got.ScriptKinds)
+		if len(got.Posts) != 1 || !got.Posts[0].IsFree || got.Posts[0].URL != "https://fantia.example/posts/60008" {
+			t.Fatalf("posts = %+v，要一条免费的 60008", got.Posts)
+		}
+	})
+
+	t.Run("合集帖在两个单元下各是一条", func(t *testing.T) {
+		// post 6 和 7 是同一条合集帖，分别挂在单元 5 和 6 下
+		for _, id := range []int64{5, 6} {
+			got := byID[id]
+			if len(got.Posts) != 1 || got.Posts[0].URL != "https://fanbox.example/posts/60006" || got.Posts[0].IsFree {
+				t.Fatalf("单元 %d 的 posts = %+v，要一条付费的 60006", id, got.Posts)
+			}
+		}
+	})
+
+	t.Run("post 没有发布时间的单元也没有", func(t *testing.T) {
+		// 单元 12 的 post 13 没有发布时间：post 上是 null，单元上也是 null
+		got := byID[12]
+		if got.PublishedAt != nil || len(got.Posts) != 1 || got.Posts[0].PublishedAt != nil {
+			t.Fatalf("published_at = %v，posts = %+v", got.PublishedAt, got.Posts)
+		}
 	})
 
 	t.Run("翻出范围", func(t *testing.T) {

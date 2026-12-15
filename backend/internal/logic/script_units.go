@@ -2,34 +2,11 @@ package logic
 
 import (
 	"context"
-	"errors"
 	"fmt"
-
-	"github.com/jackc/pgx/v5"
 
 	"github.com/mike-scarlet/uwuverse-backend/internal/db"
 	gen "github.com/mike-scarlet/uwuverse-backend/internal/httpapi/gen"
 )
-
-// GetScriptUnit 是脚本单元块，带着媒体卡片和脚本创作者。
-func (s *Service) GetScriptUnit(ctx context.Context, id int64) (gen.ScriptUnitBlock, error) {
-	unit, err := s.q.GetScriptUnit(ctx, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return gen.ScriptUnitBlock{}, ErrNotFound
-	}
-	if err != nil {
-		return gen.ScriptUnitBlock{}, fmt.Errorf("get script unit %d: %w", id, err)
-	}
-	blocks, err := s.scriptUnitBlocks(ctx, []db.VisibleScriptUnit{unit}, nil)
-	if err != nil {
-		return gen.ScriptUnitBlock{}, err
-	}
-	if len(blocks) == 0 {
-		// 媒体或脚本创作者在这一步之前刚好被隐藏
-		return gen.ScriptUnitBlock{}, ErrNotFound
-	}
-	return blocks[0], nil
-}
 
 // ListScriptUnits 是首页的「最新」：按脚本的发布时间倒序，最新的在前，同一时间 id 大的在前（D29）。
 func (s *Service) ListScriptUnits(ctx context.Context, page int) (gen.ScriptUnitPage, error) {

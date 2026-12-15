@@ -2,17 +2,13 @@
 import type { ScriptUnitBlock } from '~/generated/api'
 
 // 脚本单元块：一个脚本创作者为一个媒体做的脚本集合（契约里的 ScriptUnitBlock）。
-// 媒体页、首页、脚本单元页用的都是这一块。
-// showMedia：把所属的媒体卡片带出来。首页和脚本单元页要；媒体页上媒体自己的信息就在旁边，不重复。
-// showLink：给出去脚本单元页的链接。脚本单元页自己不带，别的地方都带，不然那页没有入口
-// heading：块里那行标题用什么标签，跟着所在页面的层级走
-// layout：row 是横排（详情页、媒体页的列表里用），card 是首页封面墙用的竖排卡片
+// 媒体页和首页用的都是这一块。
+// showMedia：把所属的媒体卡片带出来。首页要；媒体页上媒体自己的信息就在旁边，不重复。
+// layout：row 是横排（媒体页的列表里用），card 是首页封面墙用的竖排卡片
 // （墙的网格和悬停层都在 main.css 的「首页的封面墙」那一段，这里只管撑满格子）
 const props = defineProps<{
   unit: ScriptUnitBlock
   showMedia?: boolean
-  showLink?: boolean
-  heading?: 'h2' | 'h3'
   layout?: 'row' | 'card'
 }>()
 
@@ -40,13 +36,13 @@ const avatarInitial = computed(() => props.unit.script_creator.name.charAt(0).to
             {{ unit.media.media_creator.name }}
           </NuxtLink>
         </span>
-        <component :is="heading ?? 'h3'" class="script-unit__by">
+        <h3 class="script-unit__by">
           <span class="script-unit__by-label">by</span>
           <AppIcon v-if="layout === 'card'" name="pen" :size="13" class="script-unit__role" />
           <NuxtLink :to="`/script_creator/${unit.script_creator.id}`" class="script-unit__creator">
             {{ unit.script_creator.name }}
           </NuxtLink>
-        </component>
+        </h3>
         <span class="script-unit__date">
           <AppIcon name="calendar" :size="13" />
           <span>{{ unit.published_at ? `Published ${formatDate(unit.published_at)}` : `Added ${formatDate(unit.created_at)}` }}</span>
@@ -69,10 +65,6 @@ const avatarInitial = computed(() => props.unit.script_creator.name.charAt(0).to
           </span>
         </li>
       </ul>
-      <NuxtLink v-if="showLink" :to="`/script/${unit.id}`" class="script-unit__page">
-        Script page
-        <AppIcon name="arrow-right" :size="13" />
-      </NuxtLink>
     </div>
   </article>
 </template>
@@ -221,25 +213,6 @@ const avatarInitial = computed(() => props.unit.script_creator.name.charAt(0).to
 .script-unit__post-link:hover {
   border-color: var(--color-accent);
   color: var(--color-accent);
-}
-
-.script-unit__page {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  align-self: flex-start;
-  padding: 0.28rem 0.8rem;
-  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
-  border-radius: var(--radius-pill);
-  background: var(--color-accent-tint);
-  color: var(--color-accent);
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-.script-unit__page:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent-strong);
 }
 
 @media (max-width: 30rem) {

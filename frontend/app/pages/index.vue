@@ -35,7 +35,7 @@ useSeoMeta({
     </p>
     <ol v-else class="script-list script-list--grid">
       <li v-for="unit in data.items" :key="unit.id">
-        <ScriptUnitBlock :unit="unit" show-media show-link layout="card" />
+        <ScriptUnitBlock :unit="unit" show-media layout="card" />
       </li>
     </ol>
     <PaginationNav :page="data.page" :total-pages="data.total_pages" />

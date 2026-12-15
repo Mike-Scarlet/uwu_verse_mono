@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetMediaCreatorData, GetMediaCreatorErrors, GetMediaCreatorResponses, GetMediaData, GetMediaErrors, GetMediaResponses, GetScriptCreatorData, GetScriptCreatorErrors, GetScriptCreatorResponses, GetScriptUnitData, GetScriptUnitErrors, GetScriptUnitResponses, ListMediaCreatorMediaData, ListMediaCreatorMediaErrors, ListMediaCreatorMediaResponses, ListScriptCreatorMediaData, ListScriptCreatorMediaErrors, ListScriptCreatorMediaResponses, ListScriptUnitsData, ListScriptUnitsErrors, ListScriptUnitsResponses } from './types.gen';
+import type { GetMediaCreatorData, GetMediaCreatorErrors, GetMediaCreatorResponses, GetMediaData, GetMediaErrors, GetMediaResponses, GetScriptCreatorData, GetScriptCreatorErrors, GetScriptCreatorResponses, ListMediaCreatorMediaData, ListMediaCreatorMediaErrors, ListMediaCreatorMediaResponses, ListScriptCreatorMediaData, ListScriptCreatorMediaErrors, ListScriptCreatorMediaResponses, ListScriptUnitsData, ListScriptUnitsErrors, ListScriptUnitsResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -52,13 +52,6 @@ export const listScriptCreatorMedia = <ThrowOnError extends boolean = false>(opt
  * 媒体自己的信息，加这个媒体上全部脚本单元。媒体页的两种范围共用这一份，`?author=` 的范围在渲染时筛 （D15）。脚本单元按脚本的发布时间倒序（D29），同一时间 id 大的在前。
  */
 export const getMedia = <ThrowOnError extends boolean = false>(options: Options<GetMediaData, ThrowOnError>): RequestResult<GetMediaResponses, GetMediaErrors, ThrowOnError> => (options.client ?? client).get<GetMediaResponses, GetMediaErrors, ThrowOnError>({ url: '/api/media/{id}', ...options });
-
-/**
- * 脚本单元块
- *
- * 一个脚本单元块，带着媒体卡片和脚本创作者摘要。脚本单元页要下载方式的话，再调一次 getMedia。
- */
-export const getScriptUnit = <ThrowOnError extends boolean = false>(options: Options<GetScriptUnitData, ThrowOnError>): RequestResult<GetScriptUnitResponses, GetScriptUnitErrors, ThrowOnError> => (options.client ?? client).get<GetScriptUnitResponses, GetScriptUnitErrors, ThrowOnError>({ url: '/api/script_units/{id}', ...options });
 
 /**
  * 全部脚本单元，最新的在前

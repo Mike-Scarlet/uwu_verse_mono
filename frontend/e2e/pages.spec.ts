@@ -88,7 +88,6 @@ const redirects: Array<[from: string, to: string]> = [
   ['/media/2?author=x', '/media/2'],
   ['/media/2?author=', '/media/2'],
   ['/media/2?page=3', '/media/2'],
-  ['/script/4?author=1', '/script/4'],
   ['/media_creator/1?page=1&x=1', '/media_creator/1'],
   ['/script_creator/1?author=1', '/script_creator/1'],
 ]
@@ -120,8 +119,6 @@ const notFound = [
   '/media/8',
   '/media/abc',
   '/media/2?author=3',
-  '/script/10',
-  '/script/abc',
   '/media_creator/4',
   '/media_creator/abc',
   '/media_creator/1?page=3',
@@ -200,6 +197,29 @@ test.describe('media page', () => {
     await expect(page.getByText('No scripts yet.')).toBeVisible()
   })
 
+  // 原脚本单元页的断言并进媒体页：同一个脚本发在两个平台是两条（D39），下载方式是媒体块的（D51）
+  test('a unit’s posts and the media’s downloads on one page (D39, D51)', async ({ page }) => {
+    await page.goto('/media/3')
+    const posts = page.locator('.script-unit__posts a')
+    await expect(posts).toHaveCount(2)
+    await expect(posts.first()).toHaveAttribute('rel', 'nofollow noopener')
+    // 没有 Where to get it 小标题了（站长 2026-12-14），按钮自己把话说全
+    await expect(page.locator('.media-block__downloads .btn')).toContainText('Download on')
+    await expect(page.locator('.media-block__downloads a')).toHaveCount(1)
+    // 通到两个主人：单元链脚本创作者，媒体块链媒体创作者
+    await expect(page.locator('.script-unit').getByRole('link', { name: 'Dave Scripts', exact: true })).toHaveAttribute(
+      'href',
+      '/script_creator/1',
+    )
+    await page.locator('.media-block__by').getByRole('link', { name: 'Bob Circle', exact: true }).click()
+    await expect(page).toHaveURL('/media_creator/2')
+  })
+
+  test('a unit whose script type is unknown says so (D56)', async ({ page }) => {
+    await page.goto('/media/6')
+    await expect(page.getByText('Unknown script type')).toBeVisible()
+  })
+
   test('leads to both owners', async ({ page }) => {
     await page.goto('/media/2')
     await expect(page.getByRole('link', { name: 'Alice Studio', exact: true })).toHaveAttribute(
@@ -209,39 +229,6 @@ test.describe('media page', () => {
     await page.locator('.script-unit').getByRole('link', { name: 'Erin', exact: true }).click()
     await expect(page).toHaveURL('/script_creator/2')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Erin')
-  })
-})
-
-test.describe('script page', () => {
-  test('shows the posts and where to get the media', async ({ page, request }) => {
-    await page.goto('/script/4')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Scripts for Two Platforms Work')
-    // 同一个脚本发在两个平台，是两条（D39）
-    const posts = page.locator('.script-unit__posts a')
-    await expect(posts).toHaveCount(2)
-    await expect(posts.first()).toHaveAttribute('rel', 'nofollow noopener')
-    // 下载方式不在脚本单元块里，页面另外问了一次媒体（D51）。没有 Where to get it 小标题了
-    //（站长 2026-12-14），按钮自己把话说全
-    await expect(page.locator('.media-block__downloads .btn')).toContainText('Download on')
-    await expect(page.locator('.media-block__downloads a')).toHaveCount(1)
-    // 这页自己不带「去脚本单元页」的链接
-    await expect(page.getByRole('link', { name: 'Script page', exact: true })).toHaveCount(0)
-    await expectServerRendered(request, '/script/4', 'Two Platforms Work')
-  })
-
-  test('a unit whose script type is unknown says so (D56)', async ({ page }) => {
-    await page.goto('/script/7')
-    await expect(page.getByText('Unknown script type')).toBeVisible()
-  })
-
-  test('leads to both owners', async ({ page }) => {
-    await page.goto('/script/4')
-    await expect(page.locator('.script-unit').getByRole('link', { name: 'Dave Scripts', exact: true })).toHaveAttribute(
-      'href',
-      '/script_creator/1',
-    )
-    await page.locator('.media-block').getByRole('link', { name: 'Bob Circle', exact: true }).click()
-    await expect(page).toHaveURL('/media_creator/2')
   })
 })
 
@@ -332,14 +319,11 @@ test.describe('clicking through', () => {
     await expect(page).toHaveURL(/\/media_creator\/\d+$/)
   })
 
-  test('home → script page → script creator', async ({ page }) => {
+  test('home → media → script creator', async ({ page }) => {
+    // 首页的卡片点进媒体页，单元行里脚本作者的名字再通到脚本创作者页
     await page.goto('/')
-    // 悬停层不摆「去脚本页」了（入口收进媒体页）：先点卡片进媒体页，再走单元行里的链接
     await units(page).first().locator('.media-card__title a').click()
     await expect(page).toHaveURL(/\/media\/\d+$/)
-    await page.getByRole('link', { name: 'Script page', exact: true }).first().click()
-    await expect(page).toHaveURL(/\/script\/\d+$/)
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Scripts for ')
     // 第一条是谁写的由数据决定，从页面上读
     const creator = (await page.locator('.script-unit__creator').innerText()).trim()
     await page.locator('.script-unit').getByRole('link', { name: creator, exact: true }).click()
@@ -349,7 +333,7 @@ test.describe('clicking through', () => {
 })
 
 test.describe('layout', () => {
-  const pages = ['/', '/media/2', '/script/4', '/media_creator/1', '/media/999']
+  const pages = ['/', '/media/2', '/media/3', '/media_creator/1', '/media/999']
   for (const [device, viewport] of [
     ['desktop', { width: 1280, height: 900 }],
     ['phone', { width: 375, height: 812 }],

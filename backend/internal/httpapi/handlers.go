@@ -76,14 +76,6 @@ func (s *Server) GetMedia(ctx context.Context, req gen.GetMediaRequestObject) (g
 	return gen.GetMedia200JSONResponse(media), nil
 }
 
-func (s *Server) GetScriptUnit(ctx context.Context, req gen.GetScriptUnitRequestObject) (gen.GetScriptUnitResponseObject, error) {
-	unit, err := s.logic.GetScriptUnit(ctx, req.ID)
-	if err != nil {
-		return nil, err
-	}
-	return gen.GetScriptUnit200JSONResponse(unit), nil
-}
-
 func (s *Server) ListScriptUnits(ctx context.Context, req gen.ListScriptUnitsRequestObject) (gen.ListScriptUnitsResponseObject, error) {
 	page, err := s.logic.ListScriptUnits(ctx, pageNumber(req.Params.Page))
 	if err != nil {

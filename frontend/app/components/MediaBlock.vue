@@ -2,20 +2,13 @@
 import type { MediaBlock, ScriptUnitBlock } from '~/generated/api'
 
 // 媒体块：媒体自己的信息加下载方式，再加这一页要显示的脚本单元（契约里的 MediaBlock）。
-// 字段是媒体卡片的全部，只在媒体页和脚本单元页上出，列表里用的是媒体卡片。
-// scriptUnits：这一页要显示的脚本单元，媒体页两种范围（D15）在页面里就已经筛好了。不传就不出脚本那一节，
-// 脚本单元页只要媒体自己的信息（下载方式、tag）。单作者范围的提示横幅走 scope 插槽，媒体页自己放。
-// heading：标题用什么标签。媒体页上是页面的 h1，脚本单元页上是 h2。
-// scope 插槽：脚本那一节上面的一行，媒体页放「现在只看某位作者，看全部」的提示。
-const props = defineProps<{
+// 字段是媒体卡片的全部，只在媒体页上出，列表里用的是媒体卡片。
+// scriptUnits：这一页要显示的脚本单元，媒体页两种范围（D15）在页面里就已经筛好了。
+// 单作者范围的提示横幅走 scope 插槽，媒体页自己放。
+defineProps<{
   media: MediaBlock
-  scriptUnits?: ScriptUnitBlock[]
-  heading?: 'h1' | 'h2'
+  scriptUnits: ScriptUnitBlock[]
 }>()
-
-const titleTag = computed(() => props.heading ?? 'h1')
-// 小标题比标题低一级：媒体页上标题是 h1、小标题是 h2；脚本单元页上标题是 h2、小标题是 h3
-const subheadTag = computed(() => (titleTag.value === 'h1' ? 'h2' : 'h3'))
 </script>
 
 <template>
@@ -23,7 +16,7 @@ const subheadTag = computed(() => (titleTag.value === 'h1' ? 'h2' : 'h3'))
     <div class="media-block__head">
       <MediaThumb :src="media.thumbnail_url" class="media-block__thumb" />
       <div class="media-block__info">
-        <component :is="titleTag" class="media-block__title">{{ media.title }}</component>
+        <h1 class="media-block__title">{{ media.title }}</h1>
         <p class="media-block__meta">
           <span class="badge"><AppIcon :name="iconForMediaType(media.media_type)" :size="12" />{{ labelMediaType(media.media_type) }}</span>
           <!-- 有平台发布时间显示 Published（脚本单元块同款），缺了退回收录时间 Added -->
@@ -63,9 +56,9 @@ const subheadTag = computed(() => (titleTag.value === 'h1' ? 'h2' : 'h3'))
       </div>
     </div>
 
-    <section v-if="scriptUnits" class="media-block__section">
+    <section class="media-block__section">
       <!-- 不带计数（站长 2026-12-13 拍板）：没必要向外暴露一部作品总共挂了多少脚本 -->
-      <component :is="subheadTag" class="media-block__subhead">Scripts</component>
+      <h2 class="media-block__subhead">Scripts</h2>
       <slot name="scope" />
       <p v-if="scriptUnits.length === 0" class="empty-note">No scripts yet.</p>
       <ol v-else class="script-list">

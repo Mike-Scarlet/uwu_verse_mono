@@ -41,25 +41,6 @@ func (q *Queries) CountScriptUnits(ctx context.Context) (int64, error) {
 	return count, err
 }
 
-const getScriptUnit = `-- name: GetScriptUnit :one
-SELECT id, script_creator_id, media_id, created_at, published_at
-FROM visible_script_unit
-WHERE id = $1
-`
-
-func (q *Queries) GetScriptUnit(ctx context.Context, id int64) (VisibleScriptUnit, error) {
-	row := q.db.QueryRow(ctx, getScriptUnit, id)
-	var i VisibleScriptUnit
-	err := row.Scan(
-		&i.ID,
-		&i.ScriptCreatorID,
-		&i.MediaID,
-		&i.CreatedAt,
-		&i.PublishedAt,
-	)
-	return i, err
-}
-
 const listPosts = `-- name: ListPosts :many
 SELECT script_unit_id, url, platform, is_paid, published_at
 FROM post

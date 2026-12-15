@@ -31,7 +31,6 @@ type Querier interface {
 	// （视图注释里同一条理由）。
 	GetMediaPublishedAt(ctx context.Context, mediaID int64) (*time.Time, error)
 	GetScriptCreator(ctx context.Context, id int64) (GetScriptCreatorRow, error)
-	GetScriptUnit(ctx context.Context, id int64) (VisibleScriptUnit, error)
 	// 按一批 id 取，给脚本单元列表拼媒体卡片用
 	ListMedia(ctx context.Context, dollar_1 []int64) ([]VisibleMedia, error)
 	// 按收录时间倒序，同一时间 id 大的在前

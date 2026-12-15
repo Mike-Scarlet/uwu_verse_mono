@@ -13,11 +13,6 @@ FROM visible_script_unit
 ORDER BY COALESCE(published_at, created_at) DESC, id DESC
 LIMIT $1 OFFSET $2;
 
--- name: GetScriptUnit :one
-SELECT id, script_creator_id, media_id, created_at, published_at
-FROM visible_script_unit
-WHERE id = $1;
-
 -- name: ListScriptUnitsByMedia :many
 SELECT id, script_creator_id, media_id, created_at, published_at
 FROM visible_script_unit

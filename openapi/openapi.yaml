@@ -157,28 +157,6 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
-  /api/script_units/{id}:
-    get:
-      tags: [script_units]
-      operationId: getScriptUnit
-      summary: 脚本单元块
-      description: 一个脚本单元块，带着媒体卡片和脚本创作者摘要。脚本单元页要下载方式的话，再调一次 getMedia。
-      parameters:
-        - $ref: '#/components/parameters/Id'
-      responses:
-        '200':
-          description: 这个脚本单元
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ScriptUnitBlock'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-
   /api/script_units:
     get:
       tags: [script_units]

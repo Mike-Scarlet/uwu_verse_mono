@@ -4,7 +4,6 @@
 // 白名单按页分，和 app/pages/ 下的路由对着：
 //   /、/media_creator/{id}、/script_creator/{id}   翻页用 page
 //   /media/{id}                                  范围用 author（D15）
-//   /script/{id}                                 不认参数
 // 值不合法的（不是不带前导零的正整数）、重复出现的，和白名单之外的一样去掉。
 // 第 1 页的规范地址不带 page，两种写法只留一种，缓存里也只占一份。
 
@@ -15,7 +14,6 @@ const PAGES: readonly PageParams[] = [
   { pattern: /^\/media_creator\/[1-9]\d*$/, params: ['page'] },
   { pattern: /^\/script_creator\/[1-9]\d*$/, params: ['page'] },
   { pattern: /^\/media\/[1-9]\d*$/, params: ['author'] },
-  { pattern: /^\/script\/[1-9]\d*$/, params: [] },
 ]
 
 export default defineEventHandler((event) => {
