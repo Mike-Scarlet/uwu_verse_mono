@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 站点外壳：页头加页面。首页的搜索框到第 6 步和搜索结果页一起加（D19）。
+// 站点外壳：页头加页面。搜索框在页头里（SiteHeader，D19）。
 // 错误页（error.vue）不走这里，它替换掉整个应用（外壳那几样它自己带一份）
 useHead({
   htmlAttrs: { lang: 'en' },

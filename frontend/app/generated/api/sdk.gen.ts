@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetMediaCreatorData, GetMediaCreatorErrors, GetMediaCreatorResponses, GetMediaData, GetMediaErrors, GetMediaResponses, GetScriptCreatorData, GetScriptCreatorErrors, GetScriptCreatorResponses, ListMediaCreatorMediaData, ListMediaCreatorMediaErrors, ListMediaCreatorMediaResponses, ListScriptCreatorMediaData, ListScriptCreatorMediaErrors, ListScriptCreatorMediaResponses, ListScriptUnitsData, ListScriptUnitsErrors, ListScriptUnitsResponses } from './types.gen';
+import type { GetMediaCreatorData, GetMediaCreatorErrors, GetMediaCreatorResponses, GetMediaData, GetMediaErrors, GetMediaResponses, GetScriptCreatorData, GetScriptCreatorErrors, GetScriptCreatorResponses, ListMediaCreatorMediaData, ListMediaCreatorMediaErrors, ListMediaCreatorMediaResponses, ListScriptCreatorMediaData, ListScriptCreatorMediaErrors, ListScriptCreatorMediaResponses, ListScriptUnitsData, ListScriptUnitsErrors, ListScriptUnitsResponses, SearchData, SearchErrors, SearchResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -59,3 +59,10 @@ export const getMedia = <ThrowOnError extends boolean = false>(options: Options<
  * 给首页用，每条带着所属的媒体卡片。按脚本的发布时间倒序，最新的在前（D29）；同一时间 id 大的在前。
  */
 export const listScriptUnits = <ThrowOnError extends boolean = false>(options?: Options<ListScriptUnitsData, ThrowOnError>): RequestResult<ListScriptUnitsResponses, ListScriptUnitsErrors, ThrowOnError> => (options?.client ?? client).get<ListScriptUnitsResponses, ListScriptUnitsErrors, ThrowOnError>({ url: '/api/script_units', ...options });
+
+/**
+ * 搜索媒体和两类创作者
+ *
+ * 给搜索结果页用（D20）：查作品名（含番号）、两类创作者的名字，连同别名；tag 先不搜。 查询词和检索文本列走同一个归一函数（D36），所以 SSIS001、ssis-001、全角写法搜到一样的结果。 三组各给最前面的几条，不分页、不给总数；每组的上限由服务端定，随响应给（limit）。 排序（D35）：归一后和查询词完全相同的排最前，其余按相似度（pg_trgm，D18）；名字和别名都命中的 取高的那个，一次只出一条，相似的 id 小的在前。 查不到，或者查询词归一后是空的，三组都是空数组，不是 404。
+ */
+export const search = <ThrowOnError extends boolean = false>(options: Options<SearchData, ThrowOnError>): RequestResult<SearchResponses, SearchErrors, ThrowOnError> => (options.client ?? client).get<SearchResponses, SearchErrors, ThrowOnError>({ url: '/api/search', ...options });

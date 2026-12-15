@@ -98,17 +98,7 @@ func (s *Service) ListScriptCreatorMedia(ctx context.Context, creatorID int64, p
 		return gen.MediaCardPage{}, err
 	}
 	// 卡片按单元排好的顺序出，不按取回来的顺序
-	byID := make(map[int64]gen.MediaCard, len(cards))
-	for _, card := range cards {
-		byID[card.ID] = card
-	}
-	ordered := make([]gen.MediaCard, 0, len(units))
-	for _, u := range units {
-		if card, ok := byID[u.MediaID]; ok {
-			ordered = append(ordered, card)
-		}
-	}
-	return newMediaCardPage(ordered, page, total), nil
+	return newMediaCardPage(pickInOrder(mediaIDs, cardsByID(cards)), page, total), nil
 }
 
 // ── 创作者摘要 ────────────────────────────────────────────────

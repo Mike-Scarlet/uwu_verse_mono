@@ -1,6 +1,25 @@
 <script setup lang="ts">
-// 页头：站名回首页，吸顶加毛玻璃。搜索框到第 6 步和搜索结果页一起加（D19），
-// 现在先放「soon」占位，说明入口在路上、点了没反应不是坏了。导航等页面多了一起补。
+// 页头：站名回首页，吸顶加毛玻璃，右边是搜索框（D19）。搜索框只有这一个，所有页面同一个位置
+// （站长 2026-12-15 定：首页正文不另放大框）——页眉吸顶，结果页滚到底它也在眼前。
+// 提交才搜，不做输入即搜。在 /search 上输入框跟着地址里的 q 走：带着当前词，改词回车就是重新搜；
+// 离开这页清空。导航等页面多了一起补。
+const route = useRoute()
+
+// 进页面的参数在 server/middleware/canonicalize.ts 里清过，q 在的话一定是去过首尾空白的字符串
+const currentQuery = () => (typeof route.query.q === 'string' ? route.query.q : '')
+const query = ref(currentQuery())
+watch(
+  () => route.query.q,
+  () => {
+    query.value = currentQuery()
+  },
+)
+
+function submit() {
+  // 空的不搜：契约里 q 是必填的
+  const q = query.value.trim()
+  if (q !== '') navigateTo({ path: '/search', query: { q } })
+}
 </script>
 
 <template>
@@ -17,11 +36,22 @@
         </span>
         <span class="site-header__wordmark">uwuverse</span>
       </NuxtLink>
-      <div class="site-header__search" aria-hidden="true">
-        <AppIcon name="search" :size="14" />
-        <span>Search</span>
-        <span class="site-header__soon">soon</span>
-      </div>
+      <!-- action 和 method 是接管之前的兜底：页面刚到、还没水合完就回车，走的是浏览器原生提交，
+           没有它们词就丢在当前页的地址上了 -->
+      <form role="search" action="/search" method="get" class="site-header__search" @submit.prevent="submit">
+        <button type="submit" class="site-header__submit" aria-label="Search">
+          <AppIcon name="search" :size="14" />
+        </button>
+        <input
+          v-model="query"
+          type="search"
+          name="q"
+          class="site-header__input"
+          placeholder="Search"
+          aria-label="Search by title, product code or creator name"
+          maxlength="100"
+        >
+      </form>
     </div>
   </header>
 </template>

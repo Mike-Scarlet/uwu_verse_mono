@@ -31,9 +31,10 @@ export const test = base.extend<{ errors: string[] }>({
 
 /**
  * 等页面激活完再收尾。服务端渲染的 HTML 一到位，断言就能过，比激活早得多（实测 `load` 事件时应用还没开始挂载）。
- * 不等的话，激活时才报的错——水合对不上之类——用例已经结束了，这条断言就是空的
+ * 不等的话，激活时才报的错——水合对不上之类——用例已经结束了，这条断言就是空的。
+ * 用例要测「接管之后」的行为时也可以自己先调一遍，比如页眉搜索框的回车：没接管时回车走的是浏览器原生提交
  */
-async function settle(page: Page) {
+export async function settle(page: Page) {
   // 这个用例没有用这个页面（只发了请求，或者自己另开了一个），没什么可等的
   if (page.url() === 'about:blank') return
   await page.waitForFunction(

@@ -163,7 +163,7 @@ export type Download = {
 };
 
 /**
- * 脚本单元块：一个脚本创作者为一个媒体做的脚本集合。post 的信息挂在它上面。 媒体块、首页列表、脚本单元页用的都是这一块。
+ * 脚本单元块：一个脚本创作者为一个媒体做的脚本集合。post 的信息挂在它上面。 媒体块和首页列表用的都是这一块。
  */
 export type ScriptUnitBlock = {
     /**
@@ -271,6 +271,28 @@ export type ScriptUnitPage = {
 };
 
 /**
+ * 搜索结果（D20）：媒体、两类创作者各给最前面的几条。哪一组给满了（条数等于 limit）， 就还有没列出来的
+ */
+export type SearchResults = {
+    /**
+     * 每组最多给几条，服务端定，不做参数
+     */
+    limit: number;
+    /**
+     * 命中的媒体，按标题或别名和查询词的相似度倒序（D35）。每条是媒体卡片
+     */
+    media: Array<MediaCard>;
+    /**
+     * 命中的媒体创作者，每条是创作者摘要
+     */
+    media_creators: Array<CreatorSummary>;
+    /**
+     * 命中的脚本创作者，每条是创作者摘要
+     */
+    script_creators: Array<CreatorSummary>;
+};
+
+/**
  * 错误体（D46）。message 恒为英文，只给开发看；界面文案由前端按 code 映射到翻译文件。
  */
 export type Error = {
@@ -303,7 +325,7 @@ export type GetMediaCreatorData = {
 
 export type GetMediaCreatorErrors = {
     /**
-     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
      */
     400: Error;
     /**
@@ -346,7 +368,7 @@ export type ListMediaCreatorMediaData = {
 
 export type ListMediaCreatorMediaErrors = {
     /**
-     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
      */
     400: Error;
     /**
@@ -384,7 +406,7 @@ export type GetScriptCreatorData = {
 
 export type GetScriptCreatorErrors = {
     /**
-     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
      */
     400: Error;
     /**
@@ -427,7 +449,7 @@ export type ListScriptCreatorMediaData = {
 
 export type ListScriptCreatorMediaErrors = {
     /**
-     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
      */
     400: Error;
     /**
@@ -465,7 +487,7 @@ export type GetMediaData = {
 
 export type GetMediaErrors = {
     /**
-     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
      */
     400: Error;
     /**
@@ -503,7 +525,7 @@ export type ListScriptUnitsData = {
 
 export type ListScriptUnitsErrors = {
     /**
-     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
      */
     400: Error;
     /**
@@ -526,3 +548,37 @@ export type ListScriptUnitsResponses = {
 };
 
 export type ListScriptUnitsResponse = ListScriptUnitsResponses[keyof ListScriptUnitsResponses];
+
+export type SearchData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * 查询词，原样给，归一在服务端做（D36）
+         */
+        q: string;
+    };
+    url: '/api/search';
+};
+
+export type SearchErrors = {
+    /**
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
+     */
+    400: Error;
+    /**
+     * 服务端内部错误（50001）
+     */
+    500: Error;
+};
+
+export type SearchError = SearchErrors[keyof SearchErrors];
+
+export type SearchResponses = {
+    /**
+     * 三组搜索结果
+     */
+    200: SearchResults;
+};
+
+export type SearchResponse = SearchResponses[keyof SearchResponses];

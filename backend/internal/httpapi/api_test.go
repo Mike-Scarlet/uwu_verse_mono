@@ -13,6 +13,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"reflect"
 	"strings"
@@ -819,6 +820,160 @@ func TestListScriptUnits(t *testing.T) {
 
 func ptr(s string) *string { return &s }
 
+// ── 搜索 ──────────────────────────────────────────────────────
+
+// search 发一次搜索，顺带核对每组都不超过上限。响应过契约校验：三组都得是数组，空的是 [] 不是 null。
+func search(t testing.TB, q string) gen.SearchResults {
+	t.Helper()
+	path := "/api/search?q=" + url.QueryEscape(q)
+	var got gen.SearchResults
+	decode(t, path, call(t, path, 200), &got)
+	if got.Limit != logic.SearchLimit {
+		t.Fatalf("GET %s：limit = %d，要 %d", path, got.Limit, logic.SearchLimit)
+	}
+	for _, group := range []struct {
+		what string
+		n    int
+	}{{"media", len(got.Media)}, {"media_creators", len(got.MediaCreators)}, {"script_creators", len(got.ScriptCreators)}} {
+		if group.n > got.Limit {
+			t.Fatalf("GET %s：%s 给了 %d 条，超过上限 %d", path, group.what, group.n, got.Limit)
+		}
+	}
+	return got
+}
+
+// assertEmpty 断言一个词什么都搜不到。
+func assertEmpty(t testing.TB, q string) {
+	t.Helper()
+	got := search(t, q)
+	if n := len(got.Media) + len(got.MediaCreators) + len(got.ScriptCreators); n != 0 {
+		t.Fatalf("q=%q 查出了 %d 部媒体、%d 位媒体创作者、%d 位脚本创作者，要都是空的",
+			q, len(got.Media), len(got.MediaCreators), len(got.ScriptCreators))
+	}
+}
+
+// mediaIDs、creatorIDs 抽出一组结果的 id，顺序就是接口给的顺序。
+func mediaIDs(cards []gen.MediaCard) []int64 {
+	ids := make([]int64, 0, len(cards))
+	for _, c := range cards {
+		ids = append(ids, c.ID)
+	}
+	return ids
+}
+
+func creatorIDs(list []gen.CreatorSummary) []int64 {
+	ids := make([]int64, 0, len(list))
+	for _, c := range list {
+		ids = append(ids, c.ID)
+	}
+	return ids
+}
+
+func TestSearch(t *testing.T) {
+	t.Run("番号的四种写法搜到一样的结果", func(t *testing.T) {
+		// 第 6 步的完成标志（D36、D39）：媒体 1 的标题是 SSIS-001 Sample Title，别名是 ssis001，
+		// 四种写法归一后都是 ssis001
+		for _, q := range []string{"SSIS001", "ssis-001", "ＳＳＩＳ－００１", "ssis 001"} {
+			got := search(t, q)
+			wantSlice(t, "q="+q+" 的 media", mediaIDs(got.Media), 1)
+			wantSlice(t, "q="+q+" 的 media_creators", creatorIDs(got.MediaCreators))
+			wantSlice(t, "q="+q+" 的 script_creators", creatorIDs(got.ScriptCreators))
+		}
+	})
+
+	t.Run("归一后完全相同的排最前", func(t *testing.T) {
+		// D35。完全相同的相似度必然是 1，别的记录到不了。标题整串归一后和查询词相同也是一样
+		wantSlice(t, "media", mediaIDs(search(t, "ssis001sampletitle").Media), 1)
+	})
+
+	t.Run("其余按相似度倒序，相同的 id 小的在前", func(t *testing.T) {
+		// work 命中 106 部（隐藏的 Hidden Work 不算），给前 20 部。越短的相似度越高：
+		// Work With Hidden Unit 和 Work Without Scripts 并列，id 小的在前；媒体 12 的标题是日文，
+		// 靠别名 Nihongo Title Work 命中；100 部 Sample Work 相似度相同，按 id 排
+		want := []int64{9, 11, 2, 6, 3, 12, 7, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25}
+		wantSlice(t, "media", mediaIDs(search(t, "work").Media), want...)
+	})
+
+	t.Run("每组最多给到上限，给满了就是还有", func(t *testing.T) {
+		// sample 命中 101 部，只给前 20 部：都是 Sample Work 013 起，SSIS-001 Sample Title 相似度低，排不进来
+		got := search(t, "sample")
+		if len(got.Media) != got.Limit {
+			t.Fatalf("media 给了 %d 条，要给满 %d 条", len(got.Media), got.Limit)
+		}
+		want := make([]int64, 0, got.Limit)
+		for id := int64(13); len(want) < got.Limit; id++ {
+			want = append(want, id)
+		}
+		wantSlice(t, "media", mediaIDs(got.Media), want...)
+	})
+
+	t.Run("别名搜得到对应的作品", func(t *testing.T) {
+		// 媒体 12 的标题是日文，英文名是 manual 别名 Nihongo Title Work
+		wantSlice(t, "media", mediaIDs(search(t, "Nihongo").Media), 12)
+	})
+
+	t.Run("别名搜得到对应的创作者", func(t *testing.T) {
+		// DaveScripts 是 Dave Scripts 的 crawler 别名，アリススタジオ 是 Alice Studio 的日文别名，
+		// bob-circle 是 Bob Circle 的 manual 别名
+		wantSlice(t, "script_creators", creatorIDs(search(t, "DaveScripts").ScriptCreators), 1)
+		wantSlice(t, "media_creators", creatorIDs(search(t, "アリススタジオ").MediaCreators), 1)
+		wantSlice(t, "media_creators", creatorIDs(search(t, "bob-circle").MediaCreators), 2)
+	})
+
+	t.Run("名字搜得到", func(t *testing.T) {
+		// 三家 Studio：Alice Studio 和 Empty Studio 相似度相同，id 小的在前，No Account Studio 更长排最后。
+		// 查询词里的空格归一后去掉，two platforms 命中 Two Platforms Work
+		wantSlice(t, "media_creators", creatorIDs(search(t, "studio").MediaCreators), 1, 6, 5)
+		wantSlice(t, "script_creators", creatorIDs(search(t, "erin").ScriptCreators), 2)
+		wantSlice(t, "media", mediaIDs(search(t, "two platforms").Media), 3)
+	})
+
+	t.Run("结果是完整的块", func(t *testing.T) {
+		// 媒体是完整的媒体卡片，带着 tag 和媒体创作者摘要；创作者是带着平台入口的摘要，和列表接口一个样
+		card := search(t, "Nihongo").Media[0]
+		if card.Title != "日本語タイトルの作品" || card.MediaCreator.ID != 5 || card.MediaCreator.Name != "No Account Studio" {
+			t.Fatalf("media = %+v", card)
+		}
+		wantString(t, "thumbnail_url", card.ThumbnailURL, imageBaseURL+"/thumbs/nihongo.jpg")
+		wantSlice(t, "tags", card.Tags, gen.Tag{ID: 7, Name: "Japanese"})
+
+		dave := search(t, "davescripts").ScriptCreators[0]
+		if dave.Name != "Dave Scripts" || len(dave.Platforms) != 2 {
+			t.Fatalf("script_creator = %+v", dave)
+		}
+	})
+
+	t.Run("隐藏的都不出", func(t *testing.T) {
+		// D30。Hidden Work（媒体 8）自己隐藏；Work By Hidden Creator（媒体 10）的创作者隐藏；
+		// Dan Circle（媒体创作者 4）和 Hidden Scripter（脚本创作者 5）自己隐藏。
+		// Work With Hidden Unit（媒体 9）可见，隐藏的是它下面的单元 10，卡片照出
+		wantSlice(t, "hidden 的 media", mediaIDs(search(t, "hidden").Media), 9)
+		wantSlice(t, "hidden 的 media_creators", creatorIDs(search(t, "hidden").MediaCreators))
+		wantSlice(t, "hidden 的 script_creators", creatorIDs(search(t, "hidden").ScriptCreators))
+		assertEmpty(t, "dan")
+	})
+
+	t.Run("查不到是三个空数组，不是 404", func(t *testing.T) {
+		assertEmpty(t, "zzzz-nothing-matches")
+		// 上限是 100 个字符，给满是合法的
+		assertEmpty(t, strings.Repeat("a", 100))
+	})
+
+	t.Run("归一后是空的也查不到", func(t *testing.T) {
+		// 归一去掉空白和连字符，这几个归一后什么都不剩。查询里没有守卫的话模式是 %%，会把整表匹配上
+		for _, q := range []string{"---", "   ", " - "} {
+			assertEmpty(t, q)
+		}
+	})
+
+	t.Run("LIKE 的通配符当普通字符", func(t *testing.T) {
+		// % 和 _ 不转义的话会匹配到一大片
+		for _, q := range []string{"100%", "100_", `\`} {
+			assertEmpty(t, q)
+		}
+	})
+}
+
 // ── 参数校验和出错 ────────────────────────────────────────────
 
 // 参数不合法时回的是 D46 的错误体。校验在生成的骨架前面，骨架默认的纯文本 400 到不了外面。
@@ -841,6 +996,9 @@ func TestRequestValidation(t *testing.T) {
 		{"page 大得 int 都装不下", "/api/script_units?page=9223372036854775808"},
 		{"创作者页上的 page 是 0", "/api/media_creators/1/media?page=0"},
 		{"脚本创作者页上的 page 是 0", "/api/script_creators/1/media?page=0"},
+		{"搜索缺了 q", "/api/search"},
+		{"搜索的 q 空着", "/api/search?q="},
+		{"搜索的 q 超过 100 个字符", "/api/search?q=" + strings.Repeat("a", 101)},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

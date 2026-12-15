@@ -2,7 +2,7 @@
 import { listScriptUnits } from '~/generated/api'
 
 // 首页（D19）：最新脚本，最新的在前，可以翻页。每条是脚本单元卡片（媒体卡片当封面），网格铺开。
-// 搜索框到第 6 步和搜索结果页一起加。
+// 搜索框在页眉里（SiteHeader），所有页面同一个位置。
 // 页面按完整地址重建：换了页码就重新取数，一份地址对应一份数据
 definePageMeta({ key: (route) => route.fullPath })
 

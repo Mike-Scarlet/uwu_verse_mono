@@ -1,12 +1,13 @@
 import type { APIRequestContext, Page } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, settle, test } from './fixtures'
 import { INTERNAL_API_URL, SAMPLE } from './sample'
 
-// 第 5 步的验收：点遍每个页面、翻页、?author= 范围、参数白名单。样例数据的 id 见 sample.ts。
+// 第 5 步的验收：点遍每个页面、翻页、?author= 范围、参数白名单。第 6 步加了搜索。样例数据的 id 见 sample.ts。
 
 const status = (page: Page) => page.locator('.pagination__status')
 const units = (page: Page) => page.locator('.script-unit')
 const cards = (page: Page) => page.locator('.card-grid .media-card')
+const searchBox = (page: Page) => page.getByRole('searchbox', { name: 'Search by title, product code or creator name' })
 
 /** 页面的内容在不跑脚本时就已经在 HTML 里（D12 选服务端渲染的理由），Go 的内部地址没漏进去（D28） */
 async function expectServerRendered(request: APIRequestContext, path: string, needle: string) {
@@ -76,7 +77,8 @@ test.describe('home', () => {
   })
 })
 
-// D16、D27：白名单之外的参数、值不合法的、第 1 页的 page，都 301 到规范地址
+// D16、D27：白名单之外的参数、值不合法的、第 1 页的 page，都 301 到规范地址。
+// 搜索结果页不缓存，照样过白名单（D20）：q 去掉首尾空白后不空才留，重复的留第一个，超长的去掉
 const redirects: Array<[from: string, to: string]> = [
   ['/?page=1', '/'],
   ['/?page=0', '/'],
@@ -90,6 +92,16 @@ const redirects: Array<[from: string, to: string]> = [
   ['/media/2?page=3', '/media/2'],
   ['/media_creator/1?page=1&x=1', '/media_creator/1'],
   ['/script_creator/1?author=1', '/script_creator/1'],
+  ['/search?foo=1', '/search'],
+  ['/search?q=', '/search'],
+  ['/search?q=%20%20', '/search'],
+  ['/search?page=2', '/search'],
+  ['/search?q=alice&foo=1', '/search?q=alice'],
+  ['/search?q=alice&q=bob', '/search?q=alice'],
+  ['/search?q=%20alice%20', '/search?q=alice'],
+  // 参数名撞上对象原型上的名字，也不能混过去
+  ['/search?constructor=x', '/search'],
+  [`/search?q=${'a'.repeat(101)}`, '/search'],
 ]
 
 test.describe('parameter whitelist', () => {
@@ -104,7 +116,7 @@ test.describe('parameter whitelist', () => {
   }
 
   test('canonical addresses are not redirected', async ({ request }) => {
-    for (const path of ['/', '/?page=2', '/media/2?author=1', '/media_creator/1?page=2']) {
+    for (const path of ['/', '/?page=2', '/media/2?author=1', '/media_creator/1?page=2', '/search?q=alice']) {
       const response = await request.get(path, { maxRedirects: 0 })
       expect(response.status(), path).toBe(200)
     }
@@ -332,8 +344,147 @@ test.describe('clicking through', () => {
   })
 })
 
+// 搜索（D20）。搜索框在页眉里，所有页面同一个位置；结果页不烤（D17），正文是浏览器里渲染的
+test.describe('search', () => {
+  /** 一组结果的标题链接：媒体是卡片上的标题，创作者是名字 */
+  const mediaTitles = (page: Page) => page.locator('#search-page-media .media-card__title a')
+  const creatorNames = (page: Page, group: 'media-creators' | 'script-creators') =>
+    page.locator(`#search-page-${group} .creator__name a`)
+
+  test('searches from the header on any page and lands on the results page', async ({ page }) => {
+    await page.goto('/media/2')
+    await searchBox(page).fill('SSIS001')
+    await searchBox(page).press('Enter')
+    await expect(page).toHaveURL('/search?q=SSIS001')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Results for “SSIS001”')
+    await expect(mediaTitles(page)).toHaveCount(1)
+    await expect(mediaTitles(page).first()).toHaveText('SSIS-001 Sample Title')
+    // 只有媒体命中：空的两组不显示
+    await expect(page.locator('#search-page-media-creators, #search-page-script-creators')).toHaveCount(0)
+    // 页眉的输入框带着当前词
+    await expect(searchBox(page)).toHaveValue('SSIS001')
+    // 结果页不给搜索引擎收录（D17）
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
+    // 结果通到它自己的页面
+    await mediaTitles(page).first().click()
+    await expect(page).toHaveURL('/media/1')
+    await expect(page.locator('.media-block__title')).toHaveText('SSIS-001 Sample Title')
+  })
+
+  // 第 6 步的完成标志：番号的几种写法搜到一样的结果（D36、D39）
+  test('SSIS001 and ssis-001 give the same results (D36)', async ({ page }) => {
+    const titlesFor = async (q: string) => {
+      await page.goto(`/search?q=${encodeURIComponent(q)}`)
+      await expect(mediaTitles(page).first()).toBeVisible()
+      return mediaTitles(page).allTextContents()
+    }
+    const upper = await titlesFor('SSIS001')
+    expect(upper).toEqual(['SSIS-001 Sample Title'])
+    expect(await titlesFor('ssis-001')).toEqual(upper)
+    // 全角写法、带空格的写法，归一后也一样
+    expect(await titlesFor('ＳＳＩＳ－００１')).toEqual(upper)
+    expect(await titlesFor('ssis 001')).toEqual(upper)
+  })
+
+  test('finds a media through its alias', async ({ page }) => {
+    // 媒体 12 的标题是日文，英文名是别名 Nihongo Title Work
+    await page.goto('/search?q=Nihongo')
+    await expect(mediaTitles(page)).toHaveCount(1)
+    await expect(mediaTitles(page).first()).toHaveAttribute('href', '/media/12')
+  })
+
+  test('finds creators through their aliases', async ({ page }) => {
+    // DaveScripts 是 Dave Scripts 的别名；アリススタジオ 是 Alice Studio 的日文别名
+    await page.goto('/search?q=DaveScripts')
+    await expect(creatorNames(page, 'script-creators')).toHaveCount(1)
+    await expect(creatorNames(page, 'script-creators').first()).toHaveText('Dave Scripts')
+    await expect(creatorNames(page, 'script-creators').first()).toHaveAttribute('href', '/script_creator/1')
+
+    await page.goto(`/search?q=${encodeURIComponent('アリススタジオ')}`)
+    await expect(creatorNames(page, 'media-creators')).toHaveCount(1)
+    await expect(creatorNames(page, 'media-creators').first()).toHaveText('Alice Studio')
+    await expect(creatorNames(page, 'media-creators').first()).toHaveAttribute('href', '/media_creator/1')
+    // 别的词也能搜到媒体创作者：三家里的头一家
+    await page.goto('/search?q=studio')
+    await expect(creatorNames(page, 'media-creators')).toHaveText(['Alice Studio', 'Empty Studio', 'No Account Studio'])
+  })
+
+  test('ranks the closest first and caps each group (D35)', async ({ page }) => {
+    // work 命中 106 部，只给前 20 部：标题越短的相似度越高，相同的 id 小的在前；
+    // 媒体 12 的标题是日文，靠别名 Nihongo Title Work 命中，排第 6
+    await page.goto('/search?q=work')
+    await expect(mediaTitles(page)).toHaveCount(SAMPLE.searchLimit)
+    await expect(mediaTitles(page).nth(0)).toHaveText('Work With Hidden Unit')
+    await expect(mediaTitles(page).nth(1)).toHaveText('Work Without Scripts')
+    await expect(mediaTitles(page).nth(5)).toHaveText('日本語タイトルの作品')
+    // 给满了就是还有没列出来的，计数带着加号
+    await expect(page.locator('#search-page-media .search-page__count')).toHaveText(`${SAMPLE.searchLimit}+`)
+  })
+
+  test('never shows hidden records (D30)', async ({ page }) => {
+    // Hidden Work、Work By Hidden Creator、Dan Circle、Hidden Scripter 都是隐藏的。
+    // Work With Hidden Unit 自己可见，隐藏的是它下面的一个单元，卡片照出
+    await page.goto('/search?q=hidden')
+    await expect(mediaTitles(page)).toHaveCount(1)
+    await expect(mediaTitles(page).first()).toHaveText('Work With Hidden Unit')
+    await expect(page.locator('main')).not.toContainText('Hidden Work')
+    await expect(page.locator('main')).not.toContainText('Hidden Creator')
+    await expect(page.locator('main')).not.toContainText('Dan Circle')
+    await expect(page.locator('main')).not.toContainText('Hidden Scripter')
+  })
+
+  test('says so when nothing matches', async ({ page }) => {
+    await page.goto('/search?q=zzzz-nothing')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Results for “zzzz-nothing”')
+    await expect(page.getByText('No results.')).toBeVisible()
+    await expect(page.locator('main .media-card, main .creator')).toHaveCount(0)
+  })
+
+  test('/search without a query only offers the search box', async ({ page }) => {
+    await page.goto('/search')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Search')
+    await expect(page.getByText('Try a media title')).toBeVisible()
+    await expect(searchBox(page)).toHaveValue('')
+    await searchBox(page).fill('alice')
+    await searchBox(page).press('Enter')
+    await expect(page).toHaveURL('/search?q=alice')
+    await expect(creatorNames(page, 'media-creators').first()).toHaveText('Alice Studio')
+  })
+
+  test('searches again from the results page, and clears the box on the way out', async ({ page }) => {
+    await page.goto('/search?q=alice')
+    await expect(searchBox(page)).toHaveValue('alice')
+    await searchBox(page).fill('erin')
+    await searchBox(page).press('Enter')
+    await expect(page).toHaveURL('/search?q=erin')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Results for “erin”')
+    await expect(creatorNames(page, 'script-creators').first()).toHaveText('Erin')
+    await creatorNames(page, 'script-creators').first().click()
+    await expect(page).toHaveURL('/script_creator/2')
+    await expect(searchBox(page)).toHaveValue('')
+  })
+
+  test('does not search on an empty box', async ({ page }) => {
+    // 等页面接管完再按：没接管时回车走的是浏览器原生提交（页眉那个表单的 action），测不到这里的行为
+    await page.goto('/media/2')
+    await settle(page)
+    await searchBox(page).press('Enter')
+    await expect(page.locator('.media-block__title')).toHaveText('Two Authors Work')
+    await expect(page).toHaveURL('/media/2')
+  })
+
+  // D17：结果页不烤，正文不在服务端的 HTML 里，是浏览器里渲染的
+  test('is not rendered on the server (D17)', async ({ request }) => {
+    const response = await request.get('/search?q=SSIS001')
+    expect(response.status()).toBe(200)
+    const html = await response.text()
+    expect(html).not.toContain('SSIS-001 Sample Title')
+    expect(html).not.toContain('Results for')
+  })
+})
+
 test.describe('layout', () => {
-  const pages = ['/', '/media/2', '/media/3', '/media_creator/1', '/media/999']
+  const pages = ['/', '/media/2', '/media/3', '/media_creator/1', '/media/999', '/search?q=work']
   for (const [device, viewport] of [
     ['desktop', { width: 1280, height: 900 }],
     ['phone', { width: 375, height: 812 }],

@@ -1,7 +1,7 @@
 -- 第 2 步建表。对应 docs/architecture.md 第 7 节存储结构和已定决策：
 -- D24 别名表 / D29 时间 / D30 隐藏状态 / D31 图床 key / D32、D55 post 的字段 /
 -- D33 平台作者 id（行上带各平台主页） / D56 脚本种类 / D57 推广地址 /
--- 默认方案 1 唯一键（待评）/ D36 归一函数写在 SQL 里。
+-- 默认方案 1 唯一键（待评）/ D36 归一函数写在 SQL 里 / D18、D20 搜索的索引（第 6 步）。
 -- 末尾的两个视图给读接口用（第 4 步），不是新的记录。
 
 -- +goose Up
@@ -22,6 +22,18 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
     )
 $$;
 
+-- 搜索用的 LIKE 模式（D18、D20）：查询词先归一，再包上通配符——包含就算命中，不要求从头匹配。
+-- 顺手把查询词里的 % _ \ 转义掉：normalize_text 不动这三个字符，不转义的话搜「100%」会把整表匹配上。
+-- 同样必须 IMMUTABLE。
+CREATE FUNCTION search_pattern(q text) RETURNS text
+LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+    SELECT '%' || replace(replace(replace(normalize_text(q), '\', '\\'), '%', '\%'), '_', '\_') || '%'
+$$;
+
+-- pg_trgm 扩展（D18）：检索文本列的 LIKE 靠它走索引。postgres:16-alpine 自带（1.6），
+-- 库的角色是超级用户，开发库、测试库、回灌库都建得上
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
 -- ── 媒体创作者 ──────────────────────────────────────────────
 CREATE TABLE media_creator (
     id           bigserial PRIMARY KEY,
@@ -32,6 +44,8 @@ CREATE TABLE media_creator (
     updated_at   timestamptz NOT NULL DEFAULT now(),
     search_text  text GENERATED ALWAYS AS (normalize_text(name)) STORED
 );
+-- 搜索（D18）：检索文本列建 pg_trgm 索引，LIKE '%词%' 走得了索引
+CREATE INDEX media_creator_search_text_idx ON media_creator USING gin (search_text gin_trgm_ops);
 
 -- ── 脚本创作者（和媒体创作者互不关联，第 5 节）──────────────
 CREATE TABLE script_creator (
@@ -43,6 +57,7 @@ CREATE TABLE script_creator (
     updated_at   timestamptz NOT NULL DEFAULT now(),
     search_text  text GENERATED ALWAYS AS (normalize_text(name)) STORED
 );
+CREATE INDEX script_creator_search_text_idx ON script_creator USING gin (search_text gin_trgm_ops);
 
 -- ── 媒体 ────────────────────────────────────────────────────
 CREATE TABLE media (
@@ -57,6 +72,7 @@ CREATE TABLE media (
     search_text      text GENERATED ALWAYS AS (normalize_text(title)) STORED
 );
 CREATE INDEX media_media_creator_id_idx ON media (media_creator_id);
+CREATE INDEX media_search_text_idx ON media USING gin (search_text gin_trgm_ops);
 
 -- ── tag（独立存一份，被媒体引用，第 7 节）────────────────────
 CREATE TABLE tag (
@@ -186,6 +202,11 @@ CREATE TABLE tag_alias (
     source      text NOT NULL CHECK (source IN ('crawler', 'manual')),
     UNIQUE (tag_id, search_text)
 );
+-- 别名表的搜索索引（D20：搜索连同别名）。tag_alias 先不建：tag 不在搜索范围里，
+-- 等 tag 页做出来放开搜索再加
+CREATE INDEX media_creator_alias_search_text_idx ON media_creator_alias USING gin (search_text gin_trgm_ops);
+CREATE INDEX media_alias_search_text_idx ON media_alias USING gin (search_text gin_trgm_ops);
+CREATE INDEX script_creator_alias_search_text_idx ON script_creator_alias USING gin (search_text gin_trgm_ops);
 
 -- ── 平台作者 id（D33）：爬虫找已有记录、创作者账号认领靠它 ────
 -- 两类创作者各一张；同一个平台账号可以在两边各有一条身份。
@@ -254,4 +275,8 @@ DROP TABLE tag;
 DROP TABLE media;
 DROP TABLE script_creator;
 DROP TABLE media_creator;
+-- 这两样是第 6 步后加的：停在旧版上的库还没有它们，回滚时要容得下（IF EXISTS）
+DROP FUNCTION IF EXISTS search_pattern;
 DROP FUNCTION normalize_text;
+-- 扩展放最后：用它的索引都随表删干净了，才轮到它
+DROP EXTENSION IF EXISTS pg_trgm;

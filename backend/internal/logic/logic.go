@@ -2,7 +2,7 @@
 // 这一层不碰 HTTP，不认识状态码。出错只分两种业务上认得的情况，ErrNotFound 和
 // ErrPageOutOfRange，其余都是数据库出错；翻译成状态码是 httpapi 的事。
 //
-// 四个文件按资源分，和 db/queries/ 里的查询一一对应。
+// 查询按资源分文件，和 db/queries/ 里的一一对应。
 package logic
 
 import (
@@ -74,6 +74,28 @@ func uniqueIDs(ids []int64) []int64 {
 		}
 		seen[id] = struct{}{}
 		out = append(out, id)
+	}
+	return out
+}
+
+// cardsByID 把媒体卡片按媒体 id 放进 map，给 pickInOrder 用。
+func cardsByID(cards []gen.MediaCard) map[int64]gen.MediaCard {
+	byID := make(map[int64]gen.MediaCard, len(cards))
+	for _, card := range cards {
+		byID[card.ID] = card
+	}
+	return byID
+}
+
+// pickInOrder 按 ids 的顺序从 byID 里取。ids 是排序那一步给的结果（单元的顺序、搜索的相似度），
+// 取块是另一步，取回来的顺序不算数。取不到的 id 跳过：两步之间记录被隐藏了就不在 byID 里，
+// 理由同 mediaCards。
+func pickInOrder[T any](ids []int64, byID map[int64]T) []T {
+	out := make([]T, 0, len(ids))
+	for _, id := range ids {
+		if item, ok := byID[id]; ok {
+			out = append(out, item)
+		}
 	}
 	return out
 }

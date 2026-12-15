@@ -55,6 +55,16 @@ type Querier interface {
 	// 读接口不走这里的查询。
 	// 库里引用到的缩略图 key，去重。直接读表不读视图：隐藏的媒体也要有占位图
 	ListThumbnailKeys(ctx context.Context) ([]*string, error)
+	// 搜索（D20）：作品名（含番号）、两类创作者的名字，连同别名。查询词在这里归一（D36），三条形状相同。
+	// 可见性照旧：媒体走 visible_media 视图，创作者各自的查询里带着「没隐藏」（D30）。
+	// 视图没露 search_text，所以媒体接回表上取。
+	// 排序（D35）：按 pg_trgm 的相似度倒序，相同的 id 小的在前。归一后和查询词完全相同的相似度必然是 1，
+	// 自然排最前，不另设档。名字和别名都命中的取高的那个（GROUP BY 后取 max），一条记录只出一次。
+	// 查询词归一后是空的（比如「---」）一条也不出：少了这个条件，模式是 %%，会把整表匹配上。
+	// 只取 id：卡片和摘要由业务层按 id 另取，和列表接口同一套拼法。
+	SearchMedia(ctx context.Context, arg SearchMediaParams) ([]int64, error)
+	SearchMediaCreators(ctx context.Context, arg SearchMediaCreatorsParams) ([]int64, error)
+	SearchScriptCreators(ctx context.Context, arg SearchScriptCreatorsParams) ([]int64, error)
 }
 
 var _ Querier = (*Queries)(nil)

@@ -84,6 +84,15 @@ func (s *Server) ListScriptUnits(ctx context.Context, req gen.ListScriptUnitsReq
 	return gen.ListScriptUnits200JSONResponse(page), nil
 }
 
+// q 是必填的，缺了、空了在契约校验那层就拦了；归一后在 SQL 里做，这里原样往下交（D36）。
+func (s *Server) Search(ctx context.Context, req gen.SearchRequestObject) (gen.SearchResponseObject, error) {
+	results, err := s.logic.Search(ctx, req.Params.Q)
+	if err != nil {
+		return nil, err
+	}
+	return gen.Search200JSONResponse(results), nil
+}
+
 // newStrictHandler 把 Server 包成生成的骨架认得的接口。两个出错时的写法都换成 D46 的错误体：
 // 骨架默认写的是纯文本。
 func newStrictHandler(svc *logic.Service) gen.ServerInterface {

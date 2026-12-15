@@ -52,15 +52,21 @@
 - 爬虫回灌实验库（2026-12-13 加）：同一个 db 容器里另开一个 `uwuverse_crawler`，`bash scripts/dev-db-crawler.sh` 建库并把表结构升到最新（`--reset` 推倒重来）。只有表结构、不灌样例数据，脚本从不清库，dev-db.sh 和两个验收脚本也不碰它。连接串在 `.env` 的 `CRAWLER_DATABASE_URL`（.env.example 有默认值），和 `DATABASE_URL` 同实例同账号；爬虫侧、回灌工具和试看页面的后端从环境变量读它。迁移直改后旧实验库会漂移，形状不对就 `--reset`。
 - 回灌实验的导出脚本（2026-12-13 加）：`cd crawler && python scripts/export_backfill.py` 把状态库导成 `data/backfill.json`（纯本地零网络，dry-run 默认、`--execute` 才落盘）。筛帖按 `is_script_post` 不按 stat；下架与形式映射不出的作品剪掉并报明细；`media_type` 按作品形式映射、動画优先——规则都在 docs/backfill.md「导出哪些」，纯逻辑在 `uwu_crawler/export_backfill.py`，有 pytest。
 - 回灌实验的灌库工具（2026-12-13 加，契约见 [docs/backfill.md](docs/backfill.md)）：`cd backend && go run ./cmd/backfill -file <爬虫侧导出的 json>`，整库替换式灌进实验库。契约违例（版本、枚举、重复键、引用悬空、必填缺、平台身份矛盾）整份拒；软性问题（坏时间戳、清单外种类码）降级灌并打印。解析在 `internal/backfill` 有单测，灌库不进 go test，靠真库实测。正式写侧接口（D49 submit）落地后这条实验通道退役。
+- 搜索（第 6 步，2026-12-15 钉，D59）：`pg_trgm` 1.6 随 `postgres:16-alpine` 自带，迁移 0001 里 `CREATE EXTENSION IF NOT EXISTS`；库的角色 `uwu` 是超级用户，开发库、测试库、回灌库都建得上。这一步没引新工具。
+  - 这次改表是纯增量（扩展、六个 GIN 索引、`search_pattern` 函数）。开发库跑 `bash scripts/dev-db.sh` 重建，旧库也回滚得下去（新加的 Down 语句带 `IF EXISTS`）；回灌库不用 `--reset`，把迁移 0001 里新增的那几条语句对着它跑一遍就补上了，goose 记的版本不用动。
+  - sqlc（v1.31.1）两条实测：命名参数 `sqlc.arg(名字)` 不能叫 `limit`，是保留字，报 syntax error；命名参数和位置参数不要混用，混了位置参数排 `$1`、命名参数排 `$2`，查询词的类型判不出来（`could not determine data type of parameter $1`）。一条查询里要么全位置、要么全命名，`db/queries/search.sql` 用的全命名。
+  - 扩展带来的函数（`similarity`）sqlc 不认得，返回类型推不出来，显式写 `::real`；自己建的函数写在迁移里，sqlc 读迁移文件就认得返回类型。
+  - 验索引走没走，在 psql 里要用 `SET enable_seqscan = off`：`\set` 设的是 psql 自己的变量，对服务端不起作用。
 - Python（crawler/，2026-12-11 钉）：3.12.10（pyenv-win）。依赖 `pip install -r crawler/requirements.txt`（playwright==1.62.0、patchright==1.62.3、beautifulsoup4、lxml、pytest、Pillow==11.0.0——最后这个 2026-12-12 随封面成品 WebP 转换钉）；自有库不在 pypi，两台机器各自 `pip install -e <本机 python_general_lib 路径>`。浏览器走系统安装的 Chrome（`channel: chrome`），不用 playwright 自带下载。测试：`cd crawler && python -m pytest uwu_crawler/tests -q`。
 - 前端的工具链（第 5 步，2026-12-12 钉，都钉精确版本在 `frontend/package.json`）：vue-tsc 3.4.1（和 typescript 6.0.3 对得上）、`@nuxt/eslint` 1.17.0、eslint 10.17.0、`@playwright/test` 1.66.0。`vue-router` 声明改成 `^5.6.1`（原先是脚手架留下的 `^4.5.0`）：Nuxt 4.7.1 自己依赖的是 `^5.5.3`，照旧的声明 node_modules 里会有两份路由库，整站类型检查还会报两段找不到 volar 插件的堆栈。
   - 整站类型检查 `cd frontend && npm run typecheck`。lint `npm run lint`，规则是 `@nuxt/eslint` 的默认一组，生成物（`app/generated/`）不 lint；另加了一条 D37 的规则：`app/` 里出现 `/me` 开头的地址字面量直接报错。
-  - 端到端测试 `npm run test:e2e`，用系统装的 Chrome（`channel: 'chrome'`，同爬虫），固定两个 worker——开发服务器按需编译，多了会超时。用例在 `frontend/e2e/`，样例数据的 id 和条数集中写在 `e2e/sample.ts`。
+  - 端到端测试 `npm run test:e2e`，用系统装的 Chrome（`channel: 'chrome'`，同爬虫），固定两个 worker——开发服务器按需编译，多了会超时。用例在 `frontend/e2e/`，样例数据的 id 和条数集中写在 `e2e/sample.ts`。服务端渲染的页面刚打开时应用还没接管，这时操作表单走的是浏览器原生提交；要测接管之后的行为，先调 `e2e/fixtures.ts` 的 `settle(page)` 等接管完。
   - 前端的验收是一条命令 `bash scripts/test-frontend.sh`：lint、类型检查、端到端。脚本自己起图床和后端、跑完停掉，开发服务器由 Playwright 起（已在跑就复用）。它不重建数据，开发库里要先有样例数据，缺了开跑前就报出来。这套验收用自己的端口（2026-12-14 加）：后端 `E2E_API_PORT`（默认 8081）、前端 `E2E_WEB_PORT`（默认 3001），和平时在跑的一套（3000/8080，可能指着别的库）互不打扰，验收随时能跑、不用先停后起；平时那套的端口用 `BACKEND_PORT`/`FRONTEND_PORT` 换（dev-up.sh/dev-down.sh 同一组）。
 - 前端取数怎么接 Go（第 5 步，2026-12-12 定，D28 的落地）：分两半。浏览器那次同源、带 `/api` 前缀，开发期经 Vite 代理、线上经反向代理；服务端渲染那次不经代理，直接找 Go 的内部地址（`nuxt.config.ts` 的 `runtimeConfig.apiInternalUrl`，线上的值用环境变量 `NUXT_API_INTERNAL_URL` 覆盖，到第 7 步和 compose 一起三处补上）。两半都从 `app/plugins/api.ts` 拿生成的客户端，页面取数只走 `useApi()`（`app/composables/useApi.ts`）。内部地址不放进 `runtimeConfig.public`，不会随页面发给浏览器。本机直接跑生产构建（`npm run build` 后 `node .output/server/index.mjs`）时浏览器那一半没人转发 `/api`，只有整页加载可用，反向代理到第 7 步才有。
   - 接口报错到页面的换算在 `app/utils/apiError.ts`：40401、40402、40001 都是 404，Go 自己出错是 502，连不上 Go 是 503。
-  - 页面参数的白名单在 `server/middleware/canonicalize.ts`，路由改了要跟着改。
+  - 页面参数的白名单在 `server/middleware/canonicalize.ts`，路由改了要跟着改。每个参数一条规则，规则给出规范写法；规则表用 `Map`，普通对象上 `?constructor=x` 这种参数名会查到原型上的东西。
   - 页面缓存（D13）只在生产构建里生效，生产 60 秒；开发期整个关掉（`nuxt.config.ts` 里那个模块）。开着的话改完代码第一次刷新拿到的还是旧页面，浏览器加载的却是新代码，两边对不上，刚改完就跑的端到端也会假失败。
+  - 搜索结果页整页不渲染（`routeRules` 里 `/search` 是 `ssr: false`，D17），取数只在浏览器里发生，开发期也一样生效——上面关掉的只是 `swr`。
 - 每一步开工时先钉死这一步用到的工具和版本，更新这一节。
 
 ## 红线

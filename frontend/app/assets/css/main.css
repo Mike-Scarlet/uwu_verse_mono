@@ -152,6 +152,7 @@ img {
 
 .site-header__home {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 0.55rem;
   color: var(--color-text);
@@ -178,29 +179,69 @@ img {
   letter-spacing: -0.03em;
 }
 
-/* 搜索框第 6 步才接接口（D19），先放个占位说明它在路上 */
+/* 搜索框（D19）：所有页面同一个位置，就在页眉。药丸里放大镜是提交按钮，输入框自己不画边框，
+   焦点样式画在整颗药丸上。宽度最多 18rem，窄屏时让位给站名，输入框跟着收窄（不用媒体查询） */
 .site-header__search {
   display: inline-flex;
+  flex: 0 1 18rem;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.25rem;
+  min-width: 0;
   margin-left: auto;
-  padding: 0.35rem 0.75rem;
+  padding: 0.15rem 0.4rem 0.15rem 0.2rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-muted);
   font-size: 0.8rem;
+  transition:
+    border-color 0.15s var(--ease),
+    box-shadow 0.15s var(--ease);
 }
 
-.site-header__soon {
-  padding: 0.05rem 0.45rem;
+.site-header__search:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-tint);
+}
+
+.site-header__submit {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border: 0;
   border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition:
+    color 0.15s var(--ease),
+    background-color 0.15s var(--ease);
+}
+
+.site-header__submit:hover {
   background: var(--color-accent-tint);
   color: var(--color-accent);
-  font-size: 0.66rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+}
+
+/* 输入框是 flex 项：宽度交给 flex 分（width 归零、min-width 也是零），不然它的内容宽度会撑破药丸。
+   outline 去掉，焦点由上面药丸的 focus-within 画 */
+.site-header__input {
+  flex: 1 1 auto;
+  min-width: 5rem;
+  width: 0;
+  padding: 0.25rem 0.35rem 0.25rem 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+}
+
+.site-header__input::placeholder {
+  color: var(--color-muted);
 }
 
 .site-main {
@@ -210,8 +251,9 @@ img {
 }
 
 @media (max-width: 34rem) {
-  .site-header__search {
-    display: none;
+  /* 手机上输入框的字不能小于 16px：iOS 的 Safari 见到小字号的输入框，一点进去就把整页放大 */
+  .site-header__input {
+    font-size: 1rem;
   }
 }
 

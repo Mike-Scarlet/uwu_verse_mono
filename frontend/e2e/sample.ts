@@ -11,6 +11,8 @@ export const SAMPLE = {
   creatorPages: 2,
   aliceLastPageItems: 13,
   daveLastPageItems: 15,
+  /** 搜索（D20）：每组最多给这么多条，给满了页面上显示成「20+」 */
+  searchLimit: 20,
 } as const
 
 // 服务端渲染找 Go 用的内部地址（nuxt.config.ts 的 runtimeConfig.apiInternalUrl）。它不该发给浏览器

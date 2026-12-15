@@ -8,7 +8,7 @@ info:
   description: |
     uwuverse 读侧的公开接口。全是 GET，不需要登录。
 
-    这里是第 9 节里除搜索外的七条。`/search` 第 6 步加，tag 页和 `/me/**` 各自开工时再加。
+    这里是第 9 节里的七条：六条详情和列表（第 3 步），加搜索（第 6 步）。tag 页和 `/me/**` 各自开工时再加。
 
     通用的约定：
 
@@ -186,6 +186,39 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /api/search:
+    get:
+      tags: [search]
+      operationId: search
+      summary: 搜索媒体和两类创作者
+      description: >-
+        给搜索结果页用（D20）：查作品名（含番号）、两类创作者的名字，连同别名；tag 先不搜。
+        查询词和检索文本列走同一个归一函数（D36），所以 SSIS001、ssis-001、全角写法搜到一样的结果。
+        三组各给最前面的几条，不分页、不给总数；每组的上限由服务端定，随响应给（limit）。
+        排序（D35）：归一后和查询词完全相同的排最前，其余按相似度（pg_trgm，D18）；名字和别名都命中的
+        取高的那个，一次只出一条，相似的 id 小的在前。
+        查不到，或者查询词归一后是空的，三组都是空数组，不是 404。
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: 查询词，原样给，归一在服务端做（D36）
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        '200':
+          description: 三组搜索结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResults'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
 components:
   parameters:
     Id:
@@ -200,7 +233,7 @@ components:
 
   responses:
     BadRequest:
-      description: 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数
+      description: 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
       content:
         application/json:
           schema:
@@ -391,7 +424,7 @@ components:
       type: object
       description: >-
         脚本单元块：一个脚本创作者为一个媒体做的脚本集合。post 的信息挂在它上面。
-        媒体块、首页列表、脚本单元页用的都是这一块。
+        媒体块和首页列表用的都是这一块。
       required: [id, created_at, published_at, script_kinds, script_creator, media, posts]
       properties:
         id:
@@ -502,6 +535,36 @@ components:
           type: integer
           minimum: 0
           description: 一共有多少页。列表是空的时候是 0
+
+    # ── 搜索 ────────────────────────────────────────────────────
+    # 三组都是现成的块，这一层只是信封（D14）。不分页：搜索结果页不烤（D17），
+    # 每多一个词页面缓存不会多占一份，但分页和总数是第 8、9 节没要的，宽泛的词靠加词收窄
+    SearchResults:
+      type: object
+      description: >-
+        搜索结果（D20）：媒体、两类创作者各给最前面的几条。哪一组给满了（条数等于 limit），
+        就还有没列出来的
+      required: [limit, media, media_creators, script_creators]
+      properties:
+        limit:
+          type: integer
+          minimum: 1
+          description: 每组最多给几条，服务端定，不做参数
+        media:
+          type: array
+          description: 命中的媒体，按标题或别名和查询词的相似度倒序（D35）。每条是媒体卡片
+          items:
+            $ref: '#/components/schemas/MediaCard'
+        media_creators:
+          type: array
+          description: 命中的媒体创作者，每条是创作者摘要
+          items:
+            $ref: '#/components/schemas/CreatorSummary'
+        script_creators:
+          type: array
+          description: 命中的脚本创作者，每条是创作者摘要
+          items:
+            $ref: '#/components/schemas/CreatorSummary'
 
     # ── 错误 ────────────────────────────────────────────────────
     Error:
