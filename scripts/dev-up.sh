@@ -45,10 +45,16 @@ mkdir -p "$RUN_DIR/bin"
 docker compose up -d --wait db
 
 # 探一个端口有没有人应答。只用 bash 自带的 /dev/tcp，不依赖 curl。
-# 探测地址按服务给：前端开发服务器只监听 IPv6 回环 ::1（Windows、Node 24 实测，见 README「本机跑起来」），
-# 图床和后端在 127.0.0.1。探测落空的连接在 Windows 上要耗两秒才报错，所以不做双栈扫，照服务写死
+# 探测地址按服务给一组（空格隔开），挨个试、谁应答都算有人：前端开发服务器绑哪个回环跟着
+# 系统走——Windows 上只听 ::1（Node 24 实测，见 README「本机跑起来」），Linux 上只听
+# 127.0.0.1（2026-12-15 实测），写死哪边另一台都会像没人应答一样起不来。
+# 图床和后端两边都在 127.0.0.1。探测落空的连接在 Windows 上要耗两秒才报错，所以不做双栈扫
 port_busy() {
-    (echo > "/dev/tcp/$1/$2") 2> /dev/null
+    local addr
+    for addr in $1; do
+        (echo > "/dev/tcp/$addr/$2") 2> /dev/null && return 0
+    done
+    return 1
 }
 
 # start_service 文件名 显示名 探测地址 端口 目录 命令…：起一个服务，pid 记到 .run/dev/<文件名>.pid。
@@ -96,7 +102,7 @@ EXE="$(go env GOEXE)"
 FAILED=0
 start_service imghost 图床 127.0.0.1 8090 imghost "$RUN_DIR/bin/imghost$EXE" || FAILED=1
 start_service backend 后端 127.0.0.1 "$BACKEND_PORT" backend env PORT="$BACKEND_PORT" "$RUN_DIR/bin/backend$EXE" || FAILED=1
-start_service frontend 前端 ::1 "$FRONTEND_PORT" frontend env NUXT_DEV_API_URL="http://127.0.0.1:$BACKEND_PORT" npm run dev -- --port "$FRONTEND_PORT" || FAILED=1
+start_service frontend 前端 "::1 127.0.0.1" "$FRONTEND_PORT" frontend env NUXT_DEV_API_URL="http://127.0.0.1:$BACKEND_PORT" npm run dev -- --port "$FRONTEND_PORT" || FAILED=1
 
 if [ "$FAILED" -ne 0 ]; then
     echo "有服务没起来，日志位置在上面，起好了的不动。" >&2
@@ -104,5 +110,5 @@ if [ "$FAILED" -ne 0 ]; then
 fi
 
 echo
-echo "都起来了：前端 http://localhost:$FRONTEND_PORT（写 localhost，别写 127.0.0.1，实测 127.0.0.1 连不上）"
+echo "都起来了：前端 http://localhost:$FRONTEND_PORT（写 localhost；Windows 实测 127.0.0.1 连不上，Linux 上两个都通）"
 echo "停：bash scripts/dev-down.sh（数据库容器不停）"
