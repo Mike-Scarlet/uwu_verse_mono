@@ -63,7 +63,7 @@ defineProps<{
       <p v-if="scriptUnits.length === 0" class="empty-note">No scripts yet.</p>
       <ol v-else class="script-list">
         <li v-for="unit in scriptUnits" :key="unit.id" class="media-block__unit">
-          <ScriptUnitBlock :unit="unit" show-link />
+          <ScriptUnitBlock :unit="unit" />
         </li>
       </ol>
     </section>
