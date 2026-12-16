@@ -2,9 +2,9 @@
 // server/middleware 排在缓存之前，跳走的地址不占缓存。
 //
 // 白名单按页分，和 app/pages/ 下的路由对着：
-//   /、/media_creator/{id}、/script_creator/{id}   翻页用 page
-//   /media/{id}                                  范围用 author（D15）
-//   /search                                      搜索词用 q（D20）
+//   /、/media_creator/{id}、/script_creator/{id}、/tag/{id}   翻页用 page
+//   /media/{id}                                             范围用 author（D15）
+//   /search                                                 搜索词用 q（D20）
 // 值不合法的、重复出现的，和白名单之外的一样去掉。一个参数合法的值长什么样由它自己的规则给，
 // 规则同时给出规范写法，地址里留的是规范写法。
 // 第 1 页的规范地址不带 page，两种写法只留一种，缓存里也只占一份。
@@ -36,6 +36,7 @@ const PAGES: readonly PageParams[] = [
   { pattern: /^\/media_creator\/[1-9]\d*$/, params: new Map([['page', pageParam]]) },
   { pattern: /^\/script_creator\/[1-9]\d*$/, params: new Map([['page', pageParam]]) },
   { pattern: /^\/media\/[1-9]\d*$/, params: new Map([['author', idParam]]) },
+  { pattern: /^\/tag\/[1-9]\d*$/, params: new Map([['page', pageParam]]) },
   { pattern: /^\/search$/, params: new Map([['q', queryParam]]) },
 ]
 

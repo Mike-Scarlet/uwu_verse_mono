@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetMediaCreatorData, GetMediaCreatorErrors, GetMediaCreatorResponses, GetMediaData, GetMediaErrors, GetMediaResponses, GetScriptCreatorData, GetScriptCreatorErrors, GetScriptCreatorResponses, ListMediaCreatorMediaData, ListMediaCreatorMediaErrors, ListMediaCreatorMediaResponses, ListScriptCreatorMediaData, ListScriptCreatorMediaErrors, ListScriptCreatorMediaResponses, ListScriptUnitsData, ListScriptUnitsErrors, ListScriptUnitsResponses, SearchData, SearchErrors, SearchResponses } from './types.gen';
+import type { GetMediaCreatorData, GetMediaCreatorErrors, GetMediaCreatorResponses, GetMediaData, GetMediaErrors, GetMediaResponses, GetScriptCreatorData, GetScriptCreatorErrors, GetScriptCreatorResponses, GetTagData, GetTagErrors, GetTagResponses, ListMediaCreatorMediaData, ListMediaCreatorMediaErrors, ListMediaCreatorMediaResponses, ListScriptCreatorMediaData, ListScriptCreatorMediaErrors, ListScriptCreatorMediaResponses, ListScriptUnitsData, ListScriptUnitsErrors, ListScriptUnitsResponses, ListTagMediaData, ListTagMediaErrors, ListTagMediaResponses, SearchData, SearchErrors, SearchResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -52,6 +52,20 @@ export const listScriptCreatorMedia = <ThrowOnError extends boolean = false>(opt
  * 媒体自己的信息，加这个媒体上全部脚本单元。媒体页的两种范围共用这一份，`?author=` 的范围在渲染时筛 （D15）。脚本单元按脚本的发布时间倒序（D29），同一时间 id 大的在前。
  */
 export const getMedia = <ThrowOnError extends boolean = false>(options: Options<GetMediaData, ThrowOnError>): RequestResult<GetMediaResponses, GetMediaErrors, ThrowOnError> => (options.client ?? client).get<GetMediaResponses, GetMediaErrors, ThrowOnError>({ url: '/api/media/{id}', ...options });
+
+/**
+ * tag
+ *
+ * 给 tag 页用（D61）。挂这个 tag 的媒体另走 listTagMedia。
+ */
+export const getTag = <ThrowOnError extends boolean = false>(options: Options<GetTagData, ThrowOnError>): RequestResult<GetTagResponses, GetTagErrors, ThrowOnError> => (options.client ?? client).get<GetTagResponses, GetTagErrors, ThrowOnError>({ url: '/api/tags/{id}', ...options });
+
+/**
+ * 挂这个 tag 的媒体
+ *
+ * 给 tag 页铺媒体用，每条是一张媒体卡片。按媒体的收录时间倒序，同一时间 id 大的在前。 和创作者页的媒体列表同一套形状（MediaCardPage），同一个排序口径。
+ */
+export const listTagMedia = <ThrowOnError extends boolean = false>(options: Options<ListTagMediaData, ThrowOnError>): RequestResult<ListTagMediaResponses, ListTagMediaErrors, ThrowOnError> => (options.client ?? client).get<ListTagMediaResponses, ListTagMediaErrors, ThrowOnError>({ url: '/api/tags/{id}/media', ...options });
 
 /**
  * 全部脚本单元，最新的在前

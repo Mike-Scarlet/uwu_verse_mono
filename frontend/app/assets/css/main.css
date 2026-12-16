@@ -439,6 +439,12 @@ img {
   white-space: nowrap;
 }
 
+/* tag 药丸是链接（D61，媒体页点进 tag 页）：悬停亮成入口的样子，和站里链接的悬停一个语言 */
+a.tag:hover {
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+}
+
 .btn {
   display: inline-flex;
   align-items: center;

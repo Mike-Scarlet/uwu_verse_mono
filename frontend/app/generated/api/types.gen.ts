@@ -85,7 +85,7 @@ export type MediaCard = {
 };
 
 /**
- * 媒体上的一个 tag
+ * 媒体上的一个 tag；单独取一个时是 tag 页的详情（getTag）
  */
 export type Tag = {
     /**
@@ -510,6 +510,87 @@ export type GetMediaResponses = {
 };
 
 export type GetMediaResponse = GetMediaResponses[keyof GetMediaResponses];
+
+export type GetTagData = {
+    body?: never;
+    path: {
+        /**
+         * 记录的 id
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/api/tags/{id}';
+};
+
+export type GetTagErrors = {
+    /**
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
+     */
+    400: Error;
+    /**
+     * 不存在（40401）：没有这条记录，或者它是隐藏的（D30）。分页接口上，页码大于总页数也是 404（40402）； 列表本来是空的时候第 1 页照常返回，只是没有条目
+     */
+    404: Error;
+    /**
+     * 服务端内部错误（50001）
+     */
+    500: Error;
+};
+
+export type GetTagError = GetTagErrors[keyof GetTagErrors];
+
+export type GetTagResponses = {
+    /**
+     * 这个 tag
+     */
+    200: Tag;
+};
+
+export type GetTagResponse = GetTagResponses[keyof GetTagResponses];
+
+export type ListTagMediaData = {
+    body?: never;
+    path: {
+        /**
+         * 记录的 id
+         */
+        id: number;
+    };
+    query?: {
+        /**
+         * 页码，从 1 起，缺省是 1
+         */
+        page?: number;
+    };
+    url: '/api/tags/{id}/media';
+};
+
+export type ListTagMediaErrors = {
+    /**
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
+     */
+    400: Error;
+    /**
+     * 不存在（40401）：没有这条记录，或者它是隐藏的（D30）。分页接口上，页码大于总页数也是 404（40402）； 列表本来是空的时候第 1 页照常返回，只是没有条目
+     */
+    404: Error;
+    /**
+     * 服务端内部错误（50001）
+     */
+    500: Error;
+};
+
+export type ListTagMediaError = ListTagMediaErrors[keyof ListTagMediaErrors];
+
+export type ListTagMediaResponses = {
+    /**
+     * 这一页媒体
+     */
+    200: MediaCardPage;
+};
+
+export type ListTagMediaResponse = ListTagMediaResponses[keyof ListTagMediaResponses];
 
 export type ListScriptUnitsData = {
     body?: never;

@@ -8,7 +8,8 @@ info:
   description: |
     uwuverse 读侧的公开接口。全是 GET，不需要登录。
 
-    这里是第 9 节里的七条：六条详情和列表（第 3 步），加搜索（第 6 步）。tag 页和 `/me/**` 各自开工时再加。
+    这里是第 9 节里的八条：六条详情和列表（第 3 步）、搜索（第 6 步）、tag 页两条。
+    `/me/**` 开工时再加。
 
     通用的约定：
 
@@ -150,6 +151,60 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MediaBlock'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/tags/{id}:
+    get:
+      tags: [tags]
+      operationId: getTag
+      summary: tag
+      description: 给 tag 页用（D61）。挂这个 tag 的媒体另走 listTagMedia。
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 这个 tag
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/tags/{id}/media:
+    get:
+      tags: [tags]
+      operationId: listTagMedia
+      summary: 挂这个 tag 的媒体
+      description: >-
+        给 tag 页铺媒体用，每条是一张媒体卡片。按媒体的收录时间倒序，同一时间 id 大的在前。
+        和创作者页的媒体列表同一套形状（MediaCardPage），同一个排序口径。
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: page
+          in: query
+          required: false
+          description: 页码，从 1 起，缺省是 1
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: 这一页媒体
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaCardPage'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -338,7 +393,7 @@ components:
 
     Tag:
       type: object
-      description: 媒体上的一个 tag
+      description: 媒体上的一个 tag；单独取一个时是 tag 页的详情（getTag）
       required: [id, name]
       properties:
         id:

@@ -68,6 +68,22 @@ func (s *Server) ListScriptCreatorMedia(ctx context.Context, req gen.ListScriptC
 	return gen.ListScriptCreatorMedia200JSONResponse(page), nil
 }
 
+func (s *Server) GetTag(ctx context.Context, req gen.GetTagRequestObject) (gen.GetTagResponseObject, error) {
+	tag, err := s.logic.GetTag(ctx, req.ID)
+	if err != nil {
+		return nil, err
+	}
+	return gen.GetTag200JSONResponse(tag), nil
+}
+
+func (s *Server) ListTagMedia(ctx context.Context, req gen.ListTagMediaRequestObject) (gen.ListTagMediaResponseObject, error) {
+	page, err := s.logic.ListTagMedia(ctx, req.ID, pageNumber(req.Params.Page))
+	if err != nil {
+		return nil, err
+	}
+	return gen.ListTagMedia200JSONResponse(page), nil
+}
+
 func (s *Server) GetMedia(ctx context.Context, req gen.GetMediaRequestObject) (gen.GetMediaResponseObject, error) {
 	media, err := s.logic.GetMedia(ctx, req.ID)
 	if err != nil {

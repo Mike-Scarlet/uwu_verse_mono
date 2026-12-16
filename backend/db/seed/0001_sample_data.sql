@@ -9,7 +9,8 @@
 --   SSIS-001 / ssis001      media 1：标题是 SSIS-001，别名是 ssis001，归一后都含 ssis001
 --   缺缩略图                media 6；20、30、…、110 也没有
 --   隐藏记录                media_creator 4、script_creator 5、media 8、script_unit 10
---   名下什么都没有          media_creator 6、script_creator 6：列表本来是空的，第 1 页照常返回（D52）
+--   名下什么都没有          media_creator 6、script_creator 6：列表本来是空的，第 1 页照常返回（D52）；
+--                          tag 9 也是（没挂任何媒体，D61）
 --   推广地址                media 1 的两条下载方式有 affiliate_url，media 6 的没有；
 --                          批量的媒体里 id 是 10 的倍数的有（D57）
 --   付费还是免费            post 1、5、8、10–13 免费；2–4、6、7、9 付费（D55）
@@ -34,7 +35,8 @@ INSERT INTO tag (id, name) VALUES
     (5, 'Cosplay'),
     (6, 'English Subtitles'),
     (7, 'Japanese'),
-    (8, '耳かき');
+    (8, '耳かき'),
+    (9, '3D'); -- 没有媒体挂它：tag 页的空列表边界（D61）
 
 -- ── 媒体创作者 ────────────────────────────────────────────────
 INSERT INTO media_creator (id, name, homepage_url, hidden, created_at) VALUES

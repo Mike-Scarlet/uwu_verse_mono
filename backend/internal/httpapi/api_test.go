@@ -538,6 +538,84 @@ func TestListScriptCreatorMedia(t *testing.T) {
 	})
 }
 
+// ── tag ───────────────────────────────────────────────────────
+
+func TestGetTag(t *testing.T) {
+	t.Run("有这个 tag", func(t *testing.T) {
+		var got gen.Tag
+		decode(t, "/api/tags/1", call(t, "/api/tags/1", 200), &got)
+		if got.ID != 1 || got.Name != "4K" {
+			t.Fatalf("拿到了 %+v", got)
+		}
+	})
+
+	t.Run("没有这个 tag", func(t *testing.T) {
+		// tag 没有隐藏一说（D61），只有不存在一种 404
+		callError(t, "/api/tags/9999", 404, 40401)
+	})
+}
+
+func TestListTagMedia(t *testing.T) {
+	const path = "/api/tags/3/media" // Audio：手写的 media 7，加批量里 i%7==2 的 14 个，共 15 条
+
+	var got gen.MediaCardPage
+	decode(t, path, call(t, path, 200), &got)
+
+	t.Run("一页装得下", func(t *testing.T) {
+		if got.Page != 1 || got.PageSize != 50 || got.TotalItems != 15 || got.TotalPages != 1 || len(got.Items) != 15 {
+			t.Fatalf("page=%d page_size=%d total_items=%d total_pages=%d items=%d",
+				got.Page, got.PageSize, got.TotalItems, got.TotalPages, len(got.Items))
+		}
+	})
+
+	t.Run("按收录时间倒序，最新的在前", func(t *testing.T) {
+		// 批量的媒体收录得晚（now()−i 小时），16 最晚所以最前；手写的 media 7 是 6 天前，垫底
+		for i, want := range []int64{16, 23, 30, 37, 44, 51, 58, 65, 72, 79, 86, 93, 100, 107, 7} {
+			if id := got.Items[i].ID; id != want {
+				t.Fatalf("第 %d 张是媒体 %d，要 %d", i, id, want)
+			}
+		}
+		assertOldestLastByCreatedAt(t, got.Items)
+	})
+
+	t.Run("卡片的内容", func(t *testing.T) {
+		card := got.Items[0]
+		// media 16：Alice 的 Sample Work 016，视频，缩略图在；tag 只挂了 Audio 一个
+		if card.ID != 16 || card.Title != "Sample Work 016" || card.MediaType != gen.Video {
+			t.Fatalf("拿到了 id=%d title=%q media_type=%q", card.ID, card.Title, card.MediaType)
+		}
+		wantString(t, "thumbnail_url", card.ThumbnailURL, imageBaseURL+"/thumbs/sample-016.jpg")
+		wantSlice(t, "tags", card.Tags, gen.Tag{ID: 3, Name: "Audio"})
+		if card.MediaCreator.ID != 1 || card.MediaCreator.Name != "Alice Studio" {
+			t.Fatalf("media_creator = %+v", card.MediaCreator)
+		}
+		// 垫底的 media 7 是手写的多 tag 边界：Audio、Japanese、耳かき 三个，按 tag id 升序
+		wantSlice(t, "最后一个的 tags", got.Items[14].Tags,
+			gen.Tag{ID: 3, Name: "Audio"}, gen.Tag{ID: 7, Name: "Japanese"}, gen.Tag{ID: 8, Name: "耳かき"})
+	})
+
+	t.Run("挂它的媒体一条都没有", func(t *testing.T) {
+		// tag 9 '3D' 没有媒体挂它：列表本来是空的，第 1 页照常返回（D52）
+		const p = "/api/tags/9/media"
+		var got gen.MediaCardPage
+		decode(t, p, call(t, p, 200), &got)
+		if got.Page != 1 || got.TotalItems != 0 || got.TotalPages != 0 || got.Items == nil {
+			t.Fatalf("page=%d total_items=%d total_pages=%d items=%v", got.Page, got.TotalItems, got.TotalPages, got.Items)
+		}
+	})
+
+	t.Run("翻出范围", func(t *testing.T) {
+		callError(t, path+"?page=2", 404, 40402) // 15 条只有 1 页
+		callError(t, "/api/tags/9/media?page=2", 404, 40402)
+		// 很大的页码也得是「翻出范围」，不能在算偏移的时候溢出成别的结果
+		callError(t, path+"?page=9223372036854775807", 404, 40402)
+	})
+
+	t.Run("没有这个 tag 当作不存在，不是页码超出范围", func(t *testing.T) {
+		callError(t, "/api/tags/9999/media", 404, 40401)
+	})
+}
+
 // ── 媒体 ──────────────────────────────────────────────────────
 
 func TestGetMedia(t *testing.T) {

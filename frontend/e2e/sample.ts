@@ -13,6 +13,10 @@ export const SAMPLE = {
   daveLastPageItems: 15,
   /** 搜索（D20）：每组最多给这么多条，给满了页面上显示成「20+」 */
   searchLimit: 20,
+  /** tag 页（D61）：tag 3 'Audio' 挂了 15 个媒体，tag 1 '4K' 挂了 16 个（批量的上界 112 也挂它），
+   *  都一页装得下；tag 9 '3D' 没有媒体挂它 */
+  tagAudioMedia: 15,
+  tag4KMedia: 16,
 } as const
 
 // 服务端渲染找 Go 用的内部地址（nuxt.config.ts 的 runtimeConfig.apiInternalUrl）。它不该发给浏览器

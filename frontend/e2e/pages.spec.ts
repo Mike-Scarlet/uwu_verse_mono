@@ -100,6 +100,8 @@ const redirects: Array<[from: string, to: string]> = [
   ['/media/2?page=3', '/media/2'],
   ['/media_creator/1?page=1&x=1', '/media_creator/1'],
   ['/script_creator/1?author=1', '/script_creator/1'],
+  ['/tag/3?page=1', '/tag/3'],
+  ['/tag/3?foo=1', '/tag/3'],
   ['/search?foo=1', '/search'],
   ['/search?q=', '/search'],
   ['/search?q=%20%20', '/search'],
@@ -124,7 +126,7 @@ test.describe('parameter whitelist', () => {
   }
 
   test('canonical addresses are not redirected', async ({ request }) => {
-    for (const path of ['/', '/?page=2', '/media/2?author=1', '/media_creator/1?page=2', '/search?q=alice']) {
+    for (const path of ['/', '/?page=2', '/media/2?author=1', '/media_creator/1?page=2', '/tag/3', '/search?q=alice']) {
       const response = await request.get(path, { maxRedirects: 0 })
       expect(response.status(), path).toBe(200)
     }
@@ -143,6 +145,9 @@ const notFound = [
   '/media_creator/abc',
   '/media_creator/1?page=3',
   '/script_creator/5',
+  '/tag/9999',
+  '/tag/abc',
+  '/tag/3?page=2',
   '/nope',
 ]
 
@@ -304,6 +309,39 @@ test.describe('creator pages', () => {
     await cards(page).first().locator('.media-card__title a').click()
     await expect(page).toHaveURL(/\/media\/\d+$/)
     await expect(page.locator('.media-block__title')).toBeVisible()
+  })
+})
+
+test.describe('tag page', () => {
+  // tag 3 'Audio'：手写的 media 7，加批量里 14 个，共 15 条，一页装得下
+  test('lists the media tagged, server-rendered (D61)', async ({ page, request }) => {
+    await page.goto('/tag/3')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Audio')
+    await expect(page.locator('.tag-page__count')).toHaveText(`${SAMPLE.tagAudioMedia} media`)
+    await expect(cards(page)).toHaveCount(SAMPLE.tagAudioMedia)
+    await expect(page.locator('.pagination')).toHaveCount(0)
+    await expect(page).toHaveTitle('Audio · uwuverse')
+    await expectServerRendered(request, '/tag/3', 'Audio')
+    // 社团名不是自指信息，卡上留着（媒体创作者页才关）
+    await expect(cards(page).first().locator('.media-card__meta')).toBeVisible()
+  })
+
+  test('an empty tag gets an empty page, not a 404 (D52)', async ({ page }) => {
+    // tag 9 '3D'：样例里没挂任何媒体
+    const response = await page.goto('/tag/9')
+    expect(response?.status()).toBe(200)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('3D')
+    await expect(page.getByText('No media yet.')).toBeVisible()
+    await expect(page.locator('.pagination')).toHaveCount(0)
+  })
+
+  test('the media page’s tag pills lead to the tag page', async ({ page }) => {
+    // media 1 挂了 4K 和 English Subtitles，药丸按 tag id 升序，点第一个
+    await page.goto('/media/1')
+    await page.locator('.tag-list').getByRole('link', { name: '4K' }).click()
+    await expect(page).toHaveURL('/tag/1')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('4K')
+    await expect(cards(page)).toHaveCount(SAMPLE.tag4KMedia)
   })
 })
 

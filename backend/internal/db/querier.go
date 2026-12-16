@@ -18,6 +18,8 @@ type Querier interface {
 	// published_at 是单元下最早的 post 发布时间，post 都没有就是 NULL（D29）。
 	// 「最新」一律按 COALESCE(published_at, created_at) 倒序，同一时间 id 大的在前。
 	CountScriptUnits(ctx context.Context) (int64, error)
+	// 挂这个 tag 的媒体有多少条，只数可见的（D30：隐藏的媒体、创作者隐藏了的都不算）
+	CountTagMedia(ctx context.Context, tagID int64) (int64, error)
 	// 媒体卡片和媒体块（MediaCard、MediaBlock）。都从 visible_media 取，隐藏的媒体和
 	// 名下创作者隐藏了的媒体不在视图里（D30）。
 	GetMedia(ctx context.Context, id int64) (VisibleMedia, error)
@@ -31,6 +33,8 @@ type Querier interface {
 	// （视图注释里同一条理由）。
 	GetMediaPublishedAt(ctx context.Context, mediaID int64) (*time.Time, error)
 	GetScriptCreator(ctx context.Context, id int64) (GetScriptCreatorRow, error)
+	// tag（tag 页，D61）。tag 没有隐藏一说（表上没有 hidden 列），存在就能取。
+	GetTag(ctx context.Context, id int64) (GetTagRow, error)
 	// 按一批 id 取，给脚本单元列表拼媒体卡片用
 	ListMedia(ctx context.Context, dollar_1 []int64) ([]VisibleMedia, error)
 	// 按收录时间倒序，同一时间 id 大的在前
@@ -51,6 +55,8 @@ type Querier interface {
 	ListScriptUnitKinds(ctx context.Context, dollar_1 []int64) ([]ScriptUnitKind, error)
 	ListScriptUnits(ctx context.Context, arg ListScriptUnitsParams) ([]VisibleScriptUnit, error)
 	ListScriptUnitsByMedia(ctx context.Context, mediaID int64) ([]VisibleScriptUnit, error)
+	// 按收录时间倒序，同一时间 id 大的在前。和创作者页的媒体列表同一个口径
+	ListTagMedia(ctx context.Context, arg ListTagMediaParams) ([]VisibleMedia, error)
 	// 只给开发环境的占位图生成器用（backend/cmd/seedthumbs，docs/image-host.md 11.5）。
 	// 读接口不走这里的查询。
 	// 库里引用到的缩略图 key，去重。直接读表不读视图：隐藏的媒体也要有占位图

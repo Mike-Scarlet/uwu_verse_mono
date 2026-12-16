@@ -50,8 +50,11 @@ defineProps<{
             </a>
           </li>
         </ul>
+        <!-- tag 从死文字变入口（D61）：药丸本来是「可点的东西」的语言，点进 tag 页 -->
         <ul v-if="media.tags.length" class="tag-list">
-          <li v-for="tag in media.tags" :key="tag.id" class="tag">{{ tag.name }}</li>
+          <li v-for="tag in media.tags" :key="tag.id">
+            <NuxtLink :to="`/tag/${tag.id}`" class="tag">{{ tag.name }}</NuxtLink>
+          </li>
         </ul>
       </div>
     </div>
