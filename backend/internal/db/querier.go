@@ -10,6 +10,8 @@ import (
 )
 
 type Querier interface {
+	CountAllMedia(ctx context.Context) (int64, error)
+	CountMediaByType(ctx context.Context, mediaType string) (int64, error)
 	CountMediaCreatorMedia(ctx context.Context, mediaCreatorID int64) (int64, error)
 	// 一个创作者在一个媒体上只有一个单元（默认方案 1），所以单元数就是媒体数
 	CountScriptCreatorMedia(ctx context.Context, scriptCreatorID int64) (int64, error)
@@ -35,8 +37,12 @@ type Querier interface {
 	GetScriptCreator(ctx context.Context, id int64) (GetScriptCreatorRow, error)
 	// tag（tag 页，D61）。tag 没有隐藏一说（表上没有 hidden 列），存在就能取。
 	GetTag(ctx context.Context, id int64) (GetTagRow, error)
+	// 「最新媒体」页（D62）：全站可见的媒体，没挂脚本的也在。按收录时间倒序，同一时间 id 大的在前
+	ListAllMedia(ctx context.Context, arg ListAllMediaParams) ([]VisibleMedia, error)
 	// 按一批 id 取，给脚本单元列表拼媒体卡片用
 	ListMedia(ctx context.Context, dollar_1 []int64) ([]VisibleMedia, error)
+	// 同 ListAllMedia，只挑一种类型（D62）。type 是契约枚举里的值，httpapi 先校验过
+	ListMediaByType(ctx context.Context, arg ListMediaByTypeParams) ([]VisibleMedia, error)
 	// 按收录时间倒序，同一时间 id 大的在前
 	ListMediaCreatorMedia(ctx context.Context, arg ListMediaCreatorMediaParams) ([]VisibleMedia, error)
 	ListMediaCreatorPlatforms(ctx context.Context, dollar_1 []int64) ([]ListMediaCreatorPlatformsRow, error)

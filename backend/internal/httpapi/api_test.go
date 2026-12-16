@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -770,6 +771,107 @@ func TestGetMedia(t *testing.T) {
 	})
 }
 
+func TestListMedia(t *testing.T) {
+	// 「最新媒体」页（D62）。可见媒体 110 部：112 部里 media 8 隐藏、media 10 挂在隐藏的创作者名下（D30）。
+	// video 94、audio 16——批量段每 7 个一个音频（14、21、…、112），手写段只有 media 7
+	const path = "/api/media"
+
+	var got gen.MediaCardPage
+	decode(t, path, call(t, path, 200), &got)
+
+	t.Run("第一页", func(t *testing.T) {
+		if got.Page != 1 || got.PageSize != 50 || got.TotalItems != 110 || got.TotalPages != 3 || len(got.Items) != 50 {
+			t.Fatalf("page=%d page_size=%d total_items=%d total_pages=%d items=%d",
+				got.Page, got.PageSize, got.TotalItems, got.TotalPages, len(got.Items))
+		}
+	})
+
+	t.Run("按收录时间倒序，同一时间 id 大的在前", func(t *testing.T) {
+		// 批量的媒体收录得晚（now()−i 小时），13 最晚所以最前。
+		// 手写的和批量同小时的各有两处：media 12（1 天前）排在批量 24 后面，media 11（2 天前）排在批量 48 后面
+		for pos, want := range map[int]int64{0: 13, 11: 24, 12: 12, 36: 48, 37: 11, 49: 60} {
+			if id := got.Items[pos].ID; id != want {
+				t.Fatalf("第 %d 张是媒体 %d，要 %d", pos, id, want)
+			}
+		}
+		assertOldestLastByCreatedAt(t, got.Items)
+	})
+
+	t.Run("最后一页垫底的是最早收录的", func(t *testing.T) {
+		// page 3 是最老的 10 部，页内仍按最新的在前：批量的 110–112 在前（收录得晚些），
+		// 手写的 1–7（144–240 小时前）压底，垫底是 240 小时前的 media 1
+		var last gen.MediaCardPage
+		decode(t, path+"?page=3", call(t, path+"?page=3", 200), &last)
+		if len(last.Items) != 10 || last.Items[len(last.Items)-1].ID != 1 {
+			t.Fatalf("拿到了 %d 条，垫底是媒体 %d", len(last.Items), last.Items[len(last.Items)-1].ID)
+		}
+		wantSlice(t, "ids", mediaIDs(last.Items), 110, 111, 112, 7, 6, 5, 4, 3, 2, 1)
+	})
+
+	t.Run("隐藏的不出（D30）", func(t *testing.T) {
+		// 三页翻全：media 8 自己隐藏，media 10 挂在隐藏的创作者名下
+		seen := make(map[int64]bool, 110)
+		for p := 1; p <= 3; p++ {
+			var got gen.MediaCardPage
+			decode(t, fmt.Sprintf("%s?page=%d", path, p), call(t, fmt.Sprintf("%s?page=%d", path, p), 200), &got)
+			for _, card := range got.Items {
+				seen[card.ID] = true
+			}
+		}
+		if len(seen) != 110 || seen[8] || seen[10] {
+			t.Fatalf("见了 %d 部，隐藏的 8、10 出现了：%v %v", len(seen), seen[8], seen[10])
+		}
+	})
+
+	t.Run("type=audio", func(t *testing.T) {
+		const p = "/api/media?type=audio"
+		var got gen.MediaCardPage
+		decode(t, p, call(t, p, 200), &got)
+		// 16 部一页装得下；批量里 7 的倍数按收录时间倒序，手写的 media 7（6 天前）垫底
+		wantIDs := []int64{14, 21, 28, 35, 42, 49, 56, 63, 70, 77, 84, 91, 98, 105, 112, 7}
+		if got.TotalItems != 16 || got.TotalPages != 1 || len(got.Items) != 16 {
+			t.Fatalf("total_items=%d total_pages=%d items=%d", got.TotalItems, got.TotalPages, len(got.Items))
+		}
+		if ids := mediaIDs(got.Items); !slices.Equal(ids, wantIDs) {
+			t.Fatalf("ids = %v", ids)
+		}
+		for _, card := range got.Items {
+			if card.MediaType != gen.Audio {
+				t.Fatalf("媒体 %d 是 %q，混进了音频列表", card.ID, card.MediaType)
+			}
+		}
+	})
+
+	t.Run("type=video", func(t *testing.T) {
+		const p = "/api/media?type=video"
+		var got gen.MediaCardPage
+		decode(t, p, call(t, p, 200), &got)
+		// 94 部两页；批量 13 是视频里收录最晚的，最前
+		if got.TotalItems != 94 || got.TotalPages != 2 || len(got.Items) != 50 || got.Items[0].ID != 13 {
+			t.Fatalf("total_items=%d total_pages=%d items=%d first=%d",
+				got.TotalItems, got.TotalPages, len(got.Items), got.Items[0].ID)
+		}
+		var last gen.MediaCardPage
+		decode(t, p+"&page=2", call(t, p+"&page=2", 200), &last)
+		if len(last.Items) != 44 || last.Items[43].ID != 1 {
+			t.Fatalf("第 2 页拿了 %d 条，垫底是媒体 %d", len(last.Items), last.Items[len(last.Items)-1].ID)
+		}
+		for _, card := range last.Items {
+			if card.MediaType != gen.Video {
+				t.Fatalf("媒体 %d 是 %q，混进了视频列表", card.ID, card.MediaType)
+			}
+		}
+	})
+
+	t.Run("翻出范围", func(t *testing.T) {
+		callError(t, path+"?page=4", 404, 40402)            // 全部 3 页
+		callError(t, path+"?type=audio&page=2", 404, 40402) // audio 只有 1 页
+		callError(t, path+"?type=video&page=3", 404, 40402) // video 只有 2 页
+		// 很大的页码也得是「翻出范围」，不能在算偏移的时候溢出成别的结果
+		callError(t, path+"?page=9223372036854775807", 404, 40402)
+	})
+}
+
 // ── 脚本单元 ──────────────────────────────────────────────────
 
 func TestListScriptUnits(t *testing.T) {
@@ -1074,6 +1176,7 @@ func TestRequestValidation(t *testing.T) {
 		{"page 大得 int 都装不下", "/api/script_units?page=9223372036854775808"},
 		{"创作者页上的 page 是 0", "/api/media_creators/1/media?page=0"},
 		{"脚本创作者页上的 page 是 0", "/api/script_creators/1/media?page=0"},
+		{"type 不在枚举里", "/api/media?type=movie"},
 		{"搜索缺了 q", "/api/search"},
 		{"搜索的 q 空着", "/api/search?q="},
 		{"搜索的 q 超过 100 个字符", "/api/search?q=" + strings.Repeat("a", 101)},
@@ -1085,14 +1188,13 @@ func TestRequestValidation(t *testing.T) {
 	}
 
 	t.Run("没有这个接口", func(t *testing.T) {
-		// 契约里没有的路径不在校验和业务层的范围内，由路由器回它自己的 404
+		// 契约里没有的路径不在校验和业务层的范围内，由路由器回它自己的 404。
+		// /api/media 自从「最新媒体」页（D62）进了契约，就不在这里当反例了
 		for _, path := range []string{"/api/nope", "/api/media/1/extra", "/api/script_units/"} {
 			if _, rec := doGet(path); rec.Code != http.StatusNotFound {
 				t.Fatalf("GET %s：状态码 = %d，要 404。响应体：%s", path, rec.Code, rec.Body.String())
 			}
 		}
-		// /api/media 差一段：契约的校验把它当成「路径对、缺 id」，回的是参数不合法
-		callError(t, "/api/media", 400, 40001)
 	})
 
 	t.Run("路径在契约里、方法不在，回 405", func(t *testing.T) {

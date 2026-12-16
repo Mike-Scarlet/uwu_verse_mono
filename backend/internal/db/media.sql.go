@@ -10,6 +10,30 @@ import (
 	"time"
 )
 
+const countAllMedia = `-- name: CountAllMedia :one
+SELECT count(*) FROM visible_media
+`
+
+func (q *Queries) CountAllMedia(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countAllMedia)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countMediaByType = `-- name: CountMediaByType :one
+SELECT count(*)
+FROM visible_media
+WHERE media_type = $1
+`
+
+func (q *Queries) CountMediaByType(ctx context.Context, mediaType string) (int64, error) {
+	row := q.db.QueryRow(ctx, countMediaByType, mediaType)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countMediaCreatorMedia = `-- name: CountMediaCreatorMedia :one
 SELECT count(*)
 FROM visible_media
@@ -66,6 +90,46 @@ func (q *Queries) GetMediaPublishedAt(ctx context.Context, mediaID int64) (*time
 	return published_at, err
 }
 
+const listAllMedia = `-- name: ListAllMedia :many
+SELECT id, media_creator_id, title, media_type, thumbnail_key, created_at
+FROM visible_media
+ORDER BY created_at DESC, id DESC
+LIMIT $1 OFFSET $2
+`
+
+type ListAllMediaParams struct {
+	Limit  int32
+	Offset int32
+}
+
+// 「最新媒体」页（D62）：全站可见的媒体，没挂脚本的也在。按收录时间倒序，同一时间 id 大的在前
+func (q *Queries) ListAllMedia(ctx context.Context, arg ListAllMediaParams) ([]VisibleMedia, error) {
+	rows, err := q.db.Query(ctx, listAllMedia, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []VisibleMedia{}
+	for rows.Next() {
+		var i VisibleMedia
+		if err := rows.Scan(
+			&i.ID,
+			&i.MediaCreatorID,
+			&i.Title,
+			&i.MediaType,
+			&i.ThumbnailKey,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listMedia = `-- name: ListMedia :many
 SELECT id, media_creator_id, title, media_type, thumbnail_key, created_at
 FROM visible_media
@@ -75,6 +139,48 @@ WHERE id = ANY($1::bigint[])
 // 按一批 id 取，给脚本单元列表拼媒体卡片用
 func (q *Queries) ListMedia(ctx context.Context, dollar_1 []int64) ([]VisibleMedia, error) {
 	rows, err := q.db.Query(ctx, listMedia, dollar_1)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []VisibleMedia{}
+	for rows.Next() {
+		var i VisibleMedia
+		if err := rows.Scan(
+			&i.ID,
+			&i.MediaCreatorID,
+			&i.Title,
+			&i.MediaType,
+			&i.ThumbnailKey,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listMediaByType = `-- name: ListMediaByType :many
+SELECT id, media_creator_id, title, media_type, thumbnail_key, created_at
+FROM visible_media
+WHERE media_type = $1
+ORDER BY created_at DESC, id DESC
+LIMIT $2 OFFSET $3
+`
+
+type ListMediaByTypeParams struct {
+	MediaType string
+	Limit     int32
+	Offset    int32
+}
+
+// 同 ListAllMedia，只挑一种类型（D62）。type 是契约枚举里的值，httpapi 先校验过
+func (q *Queries) ListMediaByType(ctx context.Context, arg ListMediaByTypeParams) ([]VisibleMedia, error) {
+	rows, err := q.db.Query(ctx, listMediaByType, arg.MediaType, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}

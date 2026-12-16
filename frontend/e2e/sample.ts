@@ -17,6 +17,14 @@ export const SAMPLE = {
    *  都一页装得下；tag 9 '3D' 没有媒体挂它 */
   tagAudioMedia: 15,
   tag4KMedia: 16,
+  /** 最新媒体页（D62）：可见媒体 110 部（112 部里 media 8 隐藏、media 10 挂在隐藏创作者名下），
+   *  video 94、audio 16——批量段每 7 个一个音频（14、21、…、112），手写段只有 media 7。
+   *  全部 3 页（最后一页 10 条）、video 2 页（第 2 页 44 条）、audio 一页装得下 */
+  mediaTotal: 110,
+  mediaVideo: 94,
+  mediaAudio: 16,
+  mediaAllLastPageItems: 10,
+  mediaVideoLastPageItems: 44,
 } as const
 
 // 服务端渲染找 Go 用的内部地址（nuxt.config.ts 的 runtimeConfig.apiInternalUrl）。它不该发给浏览器

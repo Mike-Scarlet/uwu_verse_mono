@@ -84,6 +84,19 @@ func (s *Server) ListTagMedia(ctx context.Context, req gen.ListTagMediaRequestOb
 	return gen.ListTagMedia200JSONResponse(page), nil
 }
 
+// type 不在枚举里的值在路由前的契约校验就拦了（40001），到这里的一定是 video、audio 或者没有
+func (s *Server) ListMedia(ctx context.Context, req gen.ListMediaRequestObject) (gen.ListMediaResponseObject, error) {
+	mediaType := ""
+	if req.Params.Type != nil {
+		mediaType = string(*req.Params.Type)
+	}
+	page, err := s.logic.ListMedia(ctx, mediaType, pageNumber(req.Params.Page))
+	if err != nil {
+		return nil, err
+	}
+	return gen.ListMedia200JSONResponse(page), nil
+}
+
 func (s *Server) GetMedia(ctx context.Context, req gen.GetMediaRequestObject) (gen.GetMediaResponseObject, error) {
 	media, err := s.logic.GetMedia(ctx, req.ID)
 	if err != nil {

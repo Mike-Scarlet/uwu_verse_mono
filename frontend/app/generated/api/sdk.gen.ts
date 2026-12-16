@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetMediaCreatorData, GetMediaCreatorErrors, GetMediaCreatorResponses, GetMediaData, GetMediaErrors, GetMediaResponses, GetScriptCreatorData, GetScriptCreatorErrors, GetScriptCreatorResponses, GetTagData, GetTagErrors, GetTagResponses, ListMediaCreatorMediaData, ListMediaCreatorMediaErrors, ListMediaCreatorMediaResponses, ListScriptCreatorMediaData, ListScriptCreatorMediaErrors, ListScriptCreatorMediaResponses, ListScriptUnitsData, ListScriptUnitsErrors, ListScriptUnitsResponses, ListTagMediaData, ListTagMediaErrors, ListTagMediaResponses, SearchData, SearchErrors, SearchResponses } from './types.gen';
+import type { GetMediaCreatorData, GetMediaCreatorErrors, GetMediaCreatorResponses, GetMediaData, GetMediaErrors, GetMediaResponses, GetScriptCreatorData, GetScriptCreatorErrors, GetScriptCreatorResponses, GetTagData, GetTagErrors, GetTagResponses, ListMediaCreatorMediaData, ListMediaCreatorMediaErrors, ListMediaCreatorMediaResponses, ListMediaData, ListMediaErrors, ListMediaResponses, ListScriptCreatorMediaData, ListScriptCreatorMediaErrors, ListScriptCreatorMediaResponses, ListScriptUnitsData, ListScriptUnitsErrors, ListScriptUnitsResponses, ListTagMediaData, ListTagMediaErrors, ListTagMediaResponses, SearchData, SearchErrors, SearchResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -45,6 +45,13 @@ export const getScriptCreator = <ThrowOnError extends boolean = false>(options: 
  * 给脚本创作者页铺媒体用，一个媒体一张卡片。按脚本的发布时间倒序，最新的在前（D29）； 同一时间脚本单元 id 大的在前。
  */
 export const listScriptCreatorMedia = <ThrowOnError extends boolean = false>(options: Options<ListScriptCreatorMediaData, ThrowOnError>): RequestResult<ListScriptCreatorMediaResponses, ListScriptCreatorMediaErrors, ThrowOnError> => (options.client ?? client).get<ListScriptCreatorMediaResponses, ListScriptCreatorMediaErrors, ThrowOnError>({ url: '/api/script_creators/{id}/media', ...options });
+
+/**
+ * 全部媒体，最新的在前
+ *
+ * 给「最新媒体」页用（D62）：全站可见的媒体都在这条时间线上，没挂脚本的作品也有落点。 每条是一张媒体卡片。按媒体的收录时间倒序，同一时间 id 大的在前——和创作者页、tag 页的 媒体列表同一口径，同一套形状（MediaCardPage）。type 挑一种类型，不给是全部。
+ */
+export const listMedia = <ThrowOnError extends boolean = false>(options?: Options<ListMediaData, ThrowOnError>): RequestResult<ListMediaResponses, ListMediaErrors, ThrowOnError> => (options?.client ?? client).get<ListMediaResponses, ListMediaErrors, ThrowOnError>({ url: '/api/media', ...options });
 
 /**
  * 媒体块

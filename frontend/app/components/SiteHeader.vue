@@ -2,7 +2,7 @@
 // 页头：站名回首页，吸顶加毛玻璃，右边是搜索框（D19）。搜索框只有这一个，所有页面同一个位置
 // （站长 2026-12-15 定：首页正文不另放大框）——页眉吸顶，结果页滚到底它也在眼前。
 // 提交才搜，不做输入即搜。在 /search 上输入框跟着地址里的 q 走：带着当前词，改词回车就是重新搜；
-// 离开这页清空。导航等页面多了一起补。
+// 离开这页清空。导航起了一个口（Media 通到「最新媒体」页，D62），等页面再多再扩。
 const route = useRoute()
 
 // 进页面的参数在 server/middleware/canonicalize.ts 里清过，q 在的话一定是去过首尾空白的字符串
@@ -36,6 +36,11 @@ function submit() {
         </span>
         <span class="site-header__wordmark">uwuverse</span>
       </NuxtLink>
+      <!-- 导航先起一个口：Media 通到「最新媒体」页（D62），没挂脚本的作品从这里进。
+           等页面再多，跟着扩成一组 -->
+      <nav class="site-header__nav" aria-label="Site">
+        <NuxtLink to="/media" class="site-header__nav-link">Media</NuxtLink>
+      </nav>
       <!-- action 和 method 是接管之前的兜底：页面刚到、还没水合完就回车，走的是浏览器原生提交，
            没有它们词就丢在当前页的地址上了 -->
       <form role="search" action="/search" method="get" class="site-header__search" @submit.prevent="submit">

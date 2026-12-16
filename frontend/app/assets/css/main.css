@@ -179,6 +179,23 @@ img {
   letter-spacing: -0.03em;
 }
 
+.site-header__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+}
+
+.site-header__nav-link {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: color 0.15s var(--ease);
+}
+
+.site-header__nav-link:hover {
+  color: var(--color-accent);
+}
+
 /* 搜索框（D19）：所有页面同一个位置，就在页眉。药丸里放大镜是提交按钮，输入框自己不画边框，
    焦点样式画在整颗药丸上。宽度最多 18rem，窄屏时让位给站名，输入框跟着收窄（不用媒体查询） */
 .site-header__search {
@@ -441,6 +458,39 @@ img {
 
 /* tag 药丸是链接（D61，媒体页点进 tag 页）：悬停亮成入口的样子，和站里链接的悬停一个语言 */
 a.tag:hover {
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+}
+
+/* 「最新媒体」页的类型 tab（D62）：和 tag 药丸同一个语言，当前档亮着当位置记号 */
+.feed-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1.5rem;
+}
+
+.feed-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition:
+    background 0.15s var(--ease),
+    color 0.15s var(--ease);
+}
+
+.feed-tabs__tab:hover {
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+}
+
+.feed-tabs__tab--active {
   background: var(--color-accent-tint);
   color: var(--color-accent);
 }

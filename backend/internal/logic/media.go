@@ -69,6 +69,48 @@ func (s *Service) GetMedia(ctx context.Context, id int64) (gen.MediaBlock, error
 	}, nil
 }
 
+// ListMedia 是「最新媒体」页的列表（D62）：全站可见的媒体，没挂脚本的一样在。
+// mediaType 空是全部，非空只给这一种（契约的 MediaType 枚举，httpapi 已校验过）。
+// 按收录时间倒序，同一时间 id 大的在前——和其他媒体列表同一口径。
+func (s *Service) ListMedia(ctx context.Context, mediaType string, page int) (gen.MediaCardPage, error) {
+	var (
+		total int64
+		media []db.VisibleMedia
+		err   error
+	)
+	if mediaType == "" {
+		if total, err = s.q.CountAllMedia(ctx); err != nil {
+			return gen.MediaCardPage{}, fmt.Errorf("count all media: %w", err)
+		}
+	} else {
+		if total, err = s.q.CountMediaByType(ctx, mediaType); err != nil {
+			return gen.MediaCardPage{}, fmt.Errorf("count %s media: %w", mediaType, err)
+		}
+	}
+	// 总数到手就先翻页，再算偏移去取列表：不然一个很大的页码会在 offset 里溢出（checkPage 的注释是同一条理由）
+	if err := checkPage(page, total); err != nil {
+		return gen.MediaCardPage{}, err
+	}
+	if mediaType == "" {
+		if media, err = s.q.ListAllMedia(ctx, db.ListAllMediaParams{Limit: PageSize, Offset: offset(page)}); err != nil {
+			return gen.MediaCardPage{}, fmt.Errorf("list all media: %w", err)
+		}
+	} else {
+		if media, err = s.q.ListMediaByType(ctx, db.ListMediaByTypeParams{
+			MediaType: mediaType,
+			Limit:     PageSize,
+			Offset:    offset(page),
+		}); err != nil {
+			return gen.MediaCardPage{}, fmt.Errorf("list %s media: %w", mediaType, err)
+		}
+	}
+	cards, err := s.mediaCards(ctx, media)
+	if err != nil {
+		return gen.MediaCardPage{}, err
+	}
+	return newMediaCardPage(cards, page, total), nil
+}
+
 // mediaCards 把一批媒体行拼成媒体卡片，顺序不变。名下创作者取不到的行跳过
 // （取的时候还在视图里，拼的时候已经被隐藏了）。
 func (s *Service) mediaCards(ctx context.Context, media []db.VisibleMedia) ([]gen.MediaCard, error) {

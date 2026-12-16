@@ -102,6 +102,12 @@ const redirects: Array<[from: string, to: string]> = [
   ['/script_creator/1?author=1', '/script_creator/1'],
   ['/tag/3?page=1', '/tag/3'],
   ['/tag/3?foo=1', '/tag/3'],
+  ['/media?page=1', '/media'],
+  ['/media?foo=1', '/media'],
+  ['/media/video?page=1', '/media/video'],
+  ['/media/video?foo=1', '/media/video'],
+  ['/media/audio?page=1', '/media/audio'],
+  ['/media/video?author=1', '/media/video'],
   ['/search?foo=1', '/search'],
   ['/search?q=', '/search'],
   ['/search?q=%20%20', '/search'],
@@ -126,7 +132,16 @@ test.describe('parameter whitelist', () => {
   }
 
   test('canonical addresses are not redirected', async ({ request }) => {
-    for (const path of ['/', '/?page=2', '/media/2?author=1', '/media_creator/1?page=2', '/tag/3', '/search?q=alice']) {
+    for (const path of [
+      '/',
+      '/?page=2',
+      '/media',
+      '/media/video?page=2',
+      '/media/2?author=1',
+      '/media_creator/1?page=2',
+      '/tag/3',
+      '/search?q=alice',
+    ]) {
       const response = await request.get(path, { maxRedirects: 0 })
       expect(response.status(), path).toBe(200)
     }
@@ -140,7 +155,11 @@ const notFound = [
   '/media/999',
   '/media/8',
   '/media/abc',
+  '/media/vide',
   '/media/2?author=3',
+  '/media?page=4',
+  '/media/video?page=3',
+  '/media/audio?page=2',
   '/media_creator/4',
   '/media_creator/abc',
   '/media_creator/1?page=3',
@@ -342,6 +361,62 @@ test.describe('tag page', () => {
     await expect(page).toHaveURL('/tag/1')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('4K')
     await expect(cards(page)).toHaveCount(SAMPLE.tag4KMedia)
+  })
+})
+
+test.describe('media feed page', () => {
+  // 可见媒体 110 部：批量撑起的翻页（3 页），手写的边界媒体混在队列里（seed 头注释）
+  test('lists all visible media, server-rendered (D62)', async ({ page, request }) => {
+    const response = await page.goto('/media')
+    expect(response?.status()).toBe(200)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Latest media')
+    await expect(page.locator('.page-head__count')).toHaveText(`${SAMPLE.mediaTotal} media`)
+    await expect(cards(page)).toHaveCount(SAMPLE.pageSize)
+    await expect(status(page)).toHaveText(`Page 1 of 3`)
+    await expect(page).toHaveTitle('Latest media · uwuverse')
+    await expectServerRendered(request, '/media', 'Latest media')
+    // 当前档亮着当位置记号
+    await expect(page.locator('.feed-tabs__tab--active')).toHaveText('All')
+  })
+
+  test('tabs switch the type and the cards follow', async ({ page, request }) => {
+    await page.goto('/media')
+    await page.locator('.feed-tabs').getByRole('link', { name: 'Video' }).click()
+    await expect(page).toHaveURL('/media/video')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Latest videos')
+    await expect(page.locator('.page-head__count')).toHaveText(`${SAMPLE.mediaVideo} media`)
+    await expect(cards(page)).toHaveCount(SAMPLE.pageSize)
+    await expect(status(page)).toHaveText('Page 1 of 2')
+    await expect(page.locator('.feed-tabs__tab--active')).toHaveText('Video')
+
+    await page.locator('.feed-tabs').getByRole('link', { name: 'Audio' }).click()
+    await expect(page).toHaveURL('/media/audio')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Latest audio')
+    await expect(cards(page)).toHaveCount(SAMPLE.mediaAudio)
+    await expect(page.locator('.pagination')).toHaveCount(0)
+    await expect(page.locator('.feed-tabs__tab--active')).toHaveText('Audio')
+    await expectServerRendered(request, '/media/audio', 'Latest audio')
+  })
+
+  test('pages to the end and the oldest media is at the bottom', async ({ page }) => {
+    await page.goto('/media/video')
+    await page.getByRole('link', { name: 'Next', exact: true }).click()
+    await expect(page).toHaveURL('/media/video?page=2')
+    await expect(cards(page)).toHaveCount(SAMPLE.mediaVideoLastPageItems)
+    await expect(page.getByRole('link', { name: 'Next', exact: true })).toHaveCount(0)
+
+    await page.goto('/media?page=3')
+    await expect(cards(page)).toHaveCount(SAMPLE.mediaAllLastPageItems)
+    // 垫底的是最早收录的 media 1
+    await expect(cards(page).last()).toContainText('SSIS-001 Sample Title')
+  })
+
+  test('the header nav leads to the feed', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('.site-header__nav').getByRole('link', { name: 'Media' }).click()
+    await expect(page).toHaveURL('/media')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Latest media')
+    await expect(cards(page)).toHaveCount(SAMPLE.pageSize)
   })
 })
 
@@ -550,7 +625,7 @@ test.describe('search', () => {
 })
 
 test.describe('layout', () => {
-  const pages = ['/', '/media/2', '/media/3', '/media_creator/1', '/media/999', '/search?q=work']
+  const pages = ['/', '/media', '/media/video', '/media/2', '/media/3', '/media_creator/1', '/media/999', '/search?q=work']
   for (const [device, viewport] of [
     ['desktop', { width: 1280, height: 900 }],
     ['phone', { width: 375, height: 812 }],

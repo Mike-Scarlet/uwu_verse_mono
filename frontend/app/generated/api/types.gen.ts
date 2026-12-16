@@ -325,7 +325,7 @@ export type GetMediaCreatorData = {
 
 export type GetMediaCreatorErrors = {
     /**
-     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，type 不在枚举里（listMedia）， q 缺了、是空的或者超过 100 个字符
      */
     400: Error;
     /**
@@ -368,7 +368,7 @@ export type ListMediaCreatorMediaData = {
 
 export type ListMediaCreatorMediaErrors = {
     /**
-     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，type 不在枚举里（listMedia）， q 缺了、是空的或者超过 100 个字符
      */
     400: Error;
     /**
@@ -406,7 +406,7 @@ export type GetScriptCreatorData = {
 
 export type GetScriptCreatorErrors = {
     /**
-     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，type 不在枚举里（listMedia）， q 缺了、是空的或者超过 100 个字符
      */
     400: Error;
     /**
@@ -449,7 +449,7 @@ export type ListScriptCreatorMediaData = {
 
 export type ListScriptCreatorMediaErrors = {
     /**
-     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，type 不在枚举里（listMedia）， q 缺了、是空的或者超过 100 个字符
      */
     400: Error;
     /**
@@ -473,6 +473,48 @@ export type ListScriptCreatorMediaResponses = {
 
 export type ListScriptCreatorMediaResponse = ListScriptCreatorMediaResponses[keyof ListScriptCreatorMediaResponses];
 
+export type ListMediaData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 只看一种类型；不给是全部
+         */
+        type?: MediaType;
+        /**
+         * 页码，从 1 起，缺省是 1
+         */
+        page?: number;
+    };
+    url: '/api/media';
+};
+
+export type ListMediaErrors = {
+    /**
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，type 不在枚举里（listMedia）， q 缺了、是空的或者超过 100 个字符
+     */
+    400: Error;
+    /**
+     * 不存在（40401）：没有这条记录，或者它是隐藏的（D30）。分页接口上，页码大于总页数也是 404（40402）； 列表本来是空的时候第 1 页照常返回，只是没有条目
+     */
+    404: Error;
+    /**
+     * 服务端内部错误（50001）
+     */
+    500: Error;
+};
+
+export type ListMediaError = ListMediaErrors[keyof ListMediaErrors];
+
+export type ListMediaResponses = {
+    /**
+     * 这一页媒体
+     */
+    200: MediaCardPage;
+};
+
+export type ListMediaResponse = ListMediaResponses[keyof ListMediaResponses];
+
 export type GetMediaData = {
     body?: never;
     path: {
@@ -487,7 +529,7 @@ export type GetMediaData = {
 
 export type GetMediaErrors = {
     /**
-     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，type 不在枚举里（listMedia）， q 缺了、是空的或者超过 100 个字符
      */
     400: Error;
     /**
@@ -525,7 +567,7 @@ export type GetTagData = {
 
 export type GetTagErrors = {
     /**
-     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，type 不在枚举里（listMedia）， q 缺了、是空的或者超过 100 个字符
      */
     400: Error;
     /**
@@ -568,7 +610,7 @@ export type ListTagMediaData = {
 
 export type ListTagMediaErrors = {
     /**
-     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，type 不在枚举里（listMedia）， q 缺了、是空的或者超过 100 个字符
      */
     400: Error;
     /**
@@ -606,7 +648,7 @@ export type ListScriptUnitsData = {
 
 export type ListScriptUnitsErrors = {
     /**
-     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，type 不在枚举里（listMedia）， q 缺了、是空的或者超过 100 个字符
      */
     400: Error;
     /**
@@ -644,7 +686,7 @@ export type SearchData = {
 
 export type SearchErrors = {
     /**
-     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，q 缺了、是空的或者超过 100 个字符
+     * 参数不合法（40001）：id 不是正整数，page 不是不小于 1 的整数，type 不在枚举里（listMedia）， q 缺了、是空的或者超过 100 个字符
      */
     400: Error;
     /**

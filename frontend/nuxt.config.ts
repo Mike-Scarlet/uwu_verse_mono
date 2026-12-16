@@ -67,6 +67,7 @@ export default defineNuxtConfig({
     // 搜索结果页不烤（D17）：搜索词是任意的，烤了缓存键没有上限；搜索引擎也不需要收录它。
     // 这条开发期照样生效，上面关掉的只是 swr
     '/': { swr: pageCacheSeconds },
+    '/media': { swr: pageCacheSeconds },
     '/media/**': { swr: pageCacheSeconds },
     '/media_creator/**': { swr: pageCacheSeconds },
     '/script_creator/**': { swr: pageCacheSeconds },

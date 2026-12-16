@@ -14,6 +14,7 @@
           <p class="site-footer__head">Browse</p>
           <ul>
             <li><NuxtLink to="/">Latest scripts</NuxtLink></li>
+            <li><NuxtLink to="/media">Latest media</NuxtLink></li>
           </ul>
         </nav>
       </div>

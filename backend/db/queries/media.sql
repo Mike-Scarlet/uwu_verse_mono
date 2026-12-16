@@ -12,6 +12,29 @@ SELECT id, media_creator_id, title, media_type, thumbnail_key, created_at
 FROM visible_media
 WHERE id = ANY($1::bigint[]);
 
+-- name: CountAllMedia :one
+SELECT count(*) FROM visible_media;
+
+-- name: ListAllMedia :many
+-- 「最新媒体」页（D62）：全站可见的媒体，没挂脚本的也在。按收录时间倒序，同一时间 id 大的在前
+SELECT id, media_creator_id, title, media_type, thumbnail_key, created_at
+FROM visible_media
+ORDER BY created_at DESC, id DESC
+LIMIT $1 OFFSET $2;
+
+-- name: CountMediaByType :one
+SELECT count(*)
+FROM visible_media
+WHERE media_type = $1;
+
+-- name: ListMediaByType :many
+-- 同 ListAllMedia，只挑一种类型（D62）。type 是契约枚举里的值，httpapi 先校验过
+SELECT id, media_creator_id, title, media_type, thumbnail_key, created_at
+FROM visible_media
+WHERE media_type = $1
+ORDER BY created_at DESC, id DESC
+LIMIT $2 OFFSET $3;
+
 -- name: CountMediaCreatorMedia :one
 SELECT count(*)
 FROM visible_media

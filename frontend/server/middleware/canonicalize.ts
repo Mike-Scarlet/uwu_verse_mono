@@ -3,6 +3,7 @@
 //
 // 白名单按页分，和 app/pages/ 下的路由对着：
 //   /、/media_creator/{id}、/script_creator/{id}、/tag/{id}   翻页用 page
+//   /media、/media/video、/media/audio                       翻页用 page（D62，最新媒体页）
 //   /media/{id}                                             范围用 author（D15）
 //   /search                                                 搜索词用 q（D20）
 // 值不合法的、重复出现的，和白名单之外的一样去掉。一个参数合法的值长什么样由它自己的规则给，
@@ -33,6 +34,8 @@ type PageParams = { pattern: RegExp; params: ReadonlyMap<string, ParamRule> }
 // 规则表用 Map 不用普通对象：对象上 ?constructor=x 这种参数名会查到原型上的东西
 const PAGES: readonly PageParams[] = [
   { pattern: /^\/$/, params: new Map([['page', pageParam]]) },
+  { pattern: /^\/media$/, params: new Map([['page', pageParam]]) },
+  { pattern: /^\/media\/(?:video|audio)$/, params: new Map([['page', pageParam]]) },
   { pattern: /^\/media_creator\/[1-9]\d*$/, params: new Map([['page', pageParam]]) },
   { pattern: /^\/script_creator\/[1-9]\d*$/, params: new Map([['page', pageParam]]) },
   { pattern: /^\/media\/[1-9]\d*$/, params: new Map([['author', idParam]]) },
