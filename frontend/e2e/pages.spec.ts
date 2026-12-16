@@ -450,6 +450,24 @@ test.describe('search', () => {
     await expect(page.locator('main .media-card, main .creator')).toHaveCount(0)
   })
 
+  test('shows a skeleton while the results load, then the results', async ({ page }) => {
+    // 取数不阻塞页面（2026-12-16）：拖住搜索接口，中间态才看得见——结果不回来页面停在骨架上，
+    // 放行后换成结果。正则里 ? 要转义，glob 的 ? 是单字符通配
+    let openGate: () => void = () => {}
+    const gate = new Promise<void>((resolve) => {
+      openGate = resolve
+    })
+    await page.route(/\/api\/search\?/, async (route) => {
+      await gate
+      await route.continue()
+    })
+    await page.goto('/search?q=work')
+    await expect(page.locator('.search-page__skeleton')).toBeVisible()
+    openGate()
+    await expect(mediaTitles(page).first()).toBeVisible()
+    await expect(page.locator('.search-page__skeleton')).toHaveCount(0)
+  })
+
   test('/search without a query only offers the search box', async ({ page }) => {
     await page.goto('/search')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Search')

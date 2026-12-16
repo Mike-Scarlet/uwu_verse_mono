@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Directive, Ref } from 'vue'
+import type { Directive } from 'vue'
 import type { SearchResults } from '~/generated/api'
 import { search } from '~/generated/api'
 
@@ -12,11 +12,22 @@ const route = useRoute()
 // 进页面的参数在 server/middleware/canonicalize.ts 里清过：q 在的话一定是去过首尾空白的字符串
 const q = typeof route.query.q === 'string' ? route.query.q : ''
 
-// 不带词的 /search 只出提示，不调接口：契约里 q 是必填的
-const results: Ref<SearchResults | null> =
-  q === ''
-    ? ref<SearchResults | null>(null)
-    : await useApi(`search:${q}`, (api) => search({ client: api, query: { q }, throwOnError: true }))
+// 取数不阻塞页面（useApiLazy，2026-12-16）：进页先出骨架，结果到了再换。原先阻塞的写法，
+// 正文整块空着等接口；换词时新组件挂起，屏上还挂着上一词的旧结果，输入框里却已经是新词。
+// 无词的 /search 只出提示，不调接口：契约里 q 是必填的，取数器在这里短路（status 一晃而过，
+// 页面第一个分支认的是 q）。
+// 失败不在 setup 抛——那时页面早就渲染出来了；watch 到 error 换成整页错误页，和阻塞取数的
+// 页面同一张脸（watch 的默认 flush 是 pre，渲染前就换走，中间态不会闪出来）
+const { data: results, status, error } = useApiLazy(
+  `search:${q}`,
+  (api) =>
+    q === ''
+      ? Promise.resolve({ data: null as SearchResults | null })
+      : search({ client: api, query: { q }, throwOnError: true }),
+)
+watch(error, (err) => {
+  if (err) showError(err)
+})
 
 const isEmpty = computed(() => {
   const found = results.value
@@ -62,10 +73,29 @@ useSeoMeta({
       <h1 class="page-title">{{ q === '' ? 'Search' : `Results for “${q}”` }}</h1>
     </header>
 
-    <p v-if="!results" class="search-page__hint">
+    <p v-if="q === ''" class="search-page__hint">
       Try a media title, a product code like SSIS-001, or a creator name.
     </p>
-    <p v-else-if="isEmpty" class="empty-state">
+    <!-- 进行中的样子：role="status" 让读屏播报「在找」，灰块只给眼睛看（aria-hidden）。
+         结果的分组谁空谁在要等接口才知道，骨架按常见的形状摆：几张封面卡加一行创作者 -->
+    <div v-else-if="status === 'pending'" class="search-page__skeleton" role="status">
+      <span class="search-page__sr">Searching…</span>
+      <ul class="card-grid" aria-hidden="true">
+        <li v-for="n in 4" :key="n" class="search-page__skeleton-card">
+          <span class="search-page__skeleton-thumb" />
+          <span class="search-page__skeleton-line" />
+        </li>
+      </ul>
+      <ul class="search-page__creators" aria-hidden="true">
+        <li v-for="n in 3" :key="n" class="search-page__skeleton-creator">
+          <span class="search-page__skeleton-avatar" />
+          <span class="search-page__skeleton-line" />
+        </li>
+      </ul>
+    </div>
+    <!-- results 为 null 还有一路：取数失败（status 是 error）到整页错误页换走之前的一瞬，
+         摆出空结果的姿势兜着，反正看不见（见上面 watch 的注释） -->
+    <p v-else-if="results === null || isEmpty" class="empty-state">
       <AppIcon name="sparkle" :size="16" />
       <span>No results. Try fewer words or a different spelling.</span>
     </p>
@@ -137,6 +167,79 @@ useSeoMeta({
 <style scoped>
 .search-page__hint {
   color: var(--color-muted);
+}
+
+/* 进行中的骨架：和结果同一套布局语言（封面卡一格、创作者卡一行），灰块脉动表示在动。
+   创作者卡的壳（边框、底色、圆角）由上面 .search-page__creators > li 出，这里只管壳里的灰块；
+   读屏的「Searching…」不占位置 */
+.search-page__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.search-page__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.search-page__skeleton-card {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.search-page__skeleton-thumb {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius);
+}
+
+.search-page__skeleton-avatar {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-pill);
+}
+
+.search-page__skeleton-line {
+  height: 0.85rem;
+  max-width: 70%;
+  border-radius: var(--radius-pill);
+}
+
+.search-page__skeleton-creator .search-page__skeleton-line {
+  flex: 1;
+  max-width: 65%;
+}
+
+.search-page__skeleton-card > span,
+.search-page__skeleton-creator > span {
+  background: var(--color-surface-muted);
+}
+
+@keyframes search-page-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .search-page__skeleton-card > span,
+  .search-page__skeleton-creator > span {
+    animation: search-page-pulse 1.6s ease-in-out infinite;
+  }
 }
 
 .search-page__group {
